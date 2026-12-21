@@ -13,6 +13,8 @@ Download **play.html** from [the latest release](https://github.com/bestibomb/le
 | Esc or P | Pause or resume |
 | M | Toggle audio |
 
+On a touchscreen, drag the bottom-left joystick during play. Weapons still fire automatically. Tap the upgrade cards to choose one and the pause button to suspend the run.
+
 Use **FX** to change graphics quality, reduce flashes or adjust screen shake.
 
 ## Development

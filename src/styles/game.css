@@ -1622,3 +1622,48 @@ dialog header small {
 .dim .legendFlash {
   display: none;
 }
+
+#touchMove,
+.touch-help {
+  display: none;
+}
+
+@media (any-pointer: coarse) {
+  #touchMove {
+    position: absolute;
+    z-index: 3;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: max(20px, env(safe-area-inset-bottom));
+    display: grid;
+    place-items: center;
+    width: clamp(92px, 26vmin, 124px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid #53fff4a8;
+    background: #100e26a6;
+    touch-action: none;
+  }
+
+  #touchThumb {
+    width: 36%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #53fff4cc;
+    box-shadow: 0 0 12px #53fff466;
+    pointer-events: none;
+  }
+}
+
+@media (pointer: coarse) {
+  #home .controls,
+  #play small {
+    display: none;
+  }
+
+  .touch-help {
+    display: block;
+    margin-top: 1.25em;
+    font-size: clamp(12px, 1em, 18px);
+    color: #ede9ff;
+  }
+}

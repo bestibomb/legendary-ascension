@@ -8,9 +8,12 @@ import { spawn } from "./../enemies/roster";
 import { rand, tau, clock } from "./math";
 import { hud } from "./../ui/hud";
 import { kit } from "./../ui/cards";
+import { resetTouchMovement } from "../ui/touch";
 export const selecting = () => S.mode === "upgrade" || S.mode === "reward";
 export function state(name: Mode) {
+  resetTouchMovement();
   S.mode = name;
+  $("touchMove").hidden = name !== "play";
   balance();
   S.acc = 0;
   S.last = 0;

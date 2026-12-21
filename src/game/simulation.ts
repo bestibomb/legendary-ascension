@@ -21,6 +21,7 @@ import { hud } from "./../ui/hud";
 import { $ } from "./../ui/dom";
 import { titleFrame } from "./../render/title";
 import { arena } from "./../render/arena";
+import { touchMove } from "../ui/touch";
 export function step() {
   S.time = ++S.tick * dt;
   if (S.tick % 3600 === 0) award(15);
@@ -30,12 +31,13 @@ export function step() {
   let dy =
     +!!(held.has("KeyS") || held.has("ArrowDown")) -
     +!!(held.has("KeyW") || held.has("ArrowUp"));
+  if (touchMove.x || touchMove.y) ({ x: dx, y: dy } = touchMove);
   const stride =
     (speed() *
       (S.p.slowed ? 0.68 : 1) *
       (S.p.sprint > S.time ? 1.56 : 1) *
       dt) /
-    (Math.hypot(dx, dy) || 1);
+    Math.max(1, Math.hypot(dx, dy));
   S.p.x = clamp(S.p.x + dx * stride, -bound + 18, bound - 18);
   S.p.y = clamp(S.p.y + dy * stride, -bound + 18, bound - 18);
   S.p.moving = !!(dx || dy);
