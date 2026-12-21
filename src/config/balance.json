@@ -1,0 +1,186 @@
+{
+  "schedule": [
+    [45, "The Juggernaut", "#ff9754", 1550, ["charge", "slam", "wave"]],
+    [120, "Venom Queen", "#9bff54", 4700, ["poison", "pool", "summon"]],
+    [210, "The Storm Titan", "#63caff", 9400, ["strike", "beam", "radial"]],
+    [300, "Infernal Dragon", "#ff5331", 16500, ["flame", "rain", "charge"]],
+    [420, "Void Reaper", "#c68aff", 28500, ["warp", "trap", "spectral", "gap"]],
+    [
+      600,
+      "The Cosmic Overlord",
+      "#ff6bd9",
+      55000,
+      ["radial", "strike", "spectral"]
+    ],
+    [780, "The Eternal Destroyer", "#ff476d", 118000],
+    [1200, "The Absolute One", "#97edff", 235000]
+  ],
+  "prices": {
+    "hole": 500,
+    "dragon": 600,
+    "thunder": 650,
+    "meteor": 750,
+    "chrono": 800,
+    "ghost": 850,
+    "laser": 900,
+    "frost": 950,
+    "atom": 1000,
+    "star": 1200,
+    "rate": 400,
+    "speed": 400,
+    "blade": 550,
+    "regen": 650,
+    "vitality": 650,
+    "bolt": 750,
+    "nova": 800
+  },
+  "legends": {
+    "hole": [
+      "Black Hole",
+      "#c18aff",
+      "Event Horizon",
+      "Pull foes inward, crush them and detonate.",
+      "Massive gravity shockwave",
+      "M8 0a8 8 0 1 1-8 8l3 2a5 5 0 1 0 5-7zm0 5a3 3 0 1 1-.1 0Z"
+    ],
+    "dragon": [
+      "Dragon Inferno",
+      "#ff875d",
+      "Ancient Dragon",
+      "A circling dragon breathes fire and ignites foes.",
+      "Twin sweeping dragons",
+      "M1 0l6 4 6-4-1 5 4 5-6 2-3-3 2 7-8-5 3-5Z"
+    ],
+    "thunder": [
+      "Thunder God",
+      "#79caff",
+      "Wrath of Zeus",
+      "Strike clusters and stun enemies with chained arcs.",
+      "Persistent lightning storm",
+      "M0 5l3-4h10l3 5-2 2H9l-3 3 4-1-6 6 1-7H1Z"
+    ],
+    "meteor": [
+      "Meteor Apocalypse",
+      "#ffa860",
+      "Extinction Event",
+      "Rain meteors on clusters and scorch the ground.",
+      "Meteor shower and giant impact",
+      "M0 11l2-5L16 0l-7 12-4 4-4-1zm3 0 2 2 2-2-2-2Z"
+    ],
+    "chrono": [
+      "Chrono Break",
+      "#5fffff",
+      "Absolute Zero Time",
+      "Slow nearby enemies and incoming ammunition.",
+      "Freeze time around you",
+      "M8 0a8 8 0 1 1-.01 0M7 3v6l5 2 1-2-4-2V3Z"
+    ],
+    "ghost": [
+      "Phantom Legion",
+      "#c992ff",
+      "Shadow Army",
+      "Spectral allies fire their own bolts.",
+      "Permanent squad of six",
+      "M1 15V5l4-4h6l4 4v10l-4-2-3 3-3-3zM4 5v3h3V6zm8 0-3 1v2h3Z"
+    ],
+    "laser": [
+      "Celestial Laser",
+      "#ff71cc",
+      "Divine Judgment",
+      "Rotating beams cut through enemy lines.",
+      "Six beams and a finisher",
+      "M0 0l7 5 9-5-5 8 5 8-8-5-8 5 5-8Z"
+    ],
+    "frost": [
+      "Frost Dominion",
+      "#98eeff",
+      "Eternal Blizzard",
+      "Chill nearby foes and shatter them with ice.",
+      "Moving blizzard",
+      "M7 0h2v6l5-4 2 2-6 4 6 4-2 2-5-4v6H7v-6l-5 4-2-2 6-4-6-4 2-2 5 4Z"
+    ],
+    "atom": [
+      "Nuclear Overdrive",
+      "#b6ff64",
+      "Atomic Cataclysm",
+      "Charge a radial explosion by dealing damage.",
+      "Three blasts and radiation field",
+      "M8 7L4 0h8zm-1 2-7-2 3 8zm2 0 7-2-3 8Z"
+    ],
+    "star": [
+      "Cosmic Arsenal",
+      "#ffb5fd",
+      "Universal Collapse",
+      "Orbiting stars shoot homing missiles.",
+      "Constellation barrage",
+      "M8 0l2 5 6 1-4 4 1 6-5-3-5 3 1-6-4-4 6-1Z"
+    ]
+  },
+  "forms": {
+    "magnet": [
+      "Gravitational Dominion",
+      "Pull every gem in the arena every 12s. Total XP gain rises to 250%."
+    ],
+    "power": [
+      "Obliterator",
+      "Bolts explode in a 90 px radius and critical hits deal triple damage."
+    ],
+    "rate": [
+      "Bullet Overdrive",
+      "Rapid triple volleys pierce up to four enemies."
+    ],
+    "speed": [
+      "Phantom Velocity",
+      "Surge forward and leave a damaging spectral trail."
+    ],
+    "blade": [
+      "Blade Galaxy",
+      "A second blade ring spins in reverse at long range."
+    ],
+    "regen": [
+      "Immortal Heart",
+      "Double regeneration, healing pulses and one rescue from death."
+    ],
+    "vitality": [
+      "Titan’s Heart",
+      "+60 max HP, 18% resistance and a periodic barrier."
+    ],
+    "bolt": [
+      "Infinite Thunder",
+      "Lightning forks into explosive secondary arcs."
+    ],
+    "nova": ["Supernova", "Three expanding waves end in a central detonation."]
+  },
+  "gates": {
+    "5": [0.6666666666666666, 0.3333333333333333],
+    "6": [0.7, 0.35],
+    "7": [0.75, 0.5, 0.25]
+  },
+  "phaseNames": [
+    "Celestial Judgment",
+    "Cosmic Collapse",
+    "Temporal Catastrophe",
+    "Absolute Ascension"
+  ],
+  "colors": [
+    "#ff286a",
+    "#ff8a36",
+    "#b76cff",
+    "#ff2267",
+    "#40fff3",
+    "#ff572e",
+    "#359cff",
+    "#ad57ff"
+  ],
+  "spectrum": [
+    "#ff575e",
+    "#ffaa42",
+    "#ffe852",
+    "#64ff84",
+    "#54f6ff",
+    "#729dff",
+    "#ae73ff",
+    "#ff74d5"
+  ],
+  "weights": [55, 25, 15, 5]
+}

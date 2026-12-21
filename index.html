@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Void Rush · Phaser Edition</title>
+    <link rel="stylesheet" href="/src/styles/game.css" />
+  </head>
+  <body>
+    <div id="scene"></div>
+    <div id="ui">
+      <div id="record" class="mono">
+        <span data-icon="cup"></span> BEST <b id="best">00:00</b
+        ><span id="wallet" class="cash"></span>
+      </div>
+      <button hidden id="devOpen">DEV</button>
+      <div hidden id="devFlag">DEV MODE ACTIVE</div>
+      <div hidden id="saveWarn">
+        Salvataggio non disponibile · Solo sessione
+      </div>
+      <div id="tools">
+        <button id="effects" title="Toggle reduced effects" class="square">
+          FX FULL</button
+        ><button
+          id="pause"
+          class="square"
+          title="Pause (Esc)"
+          aria-label="Pause"
+          hidden
+          data-icon="pause"
+        ></button
+        ><button
+          id="audio"
+          class="square"
+          title="Mute (M)"
+          aria-label="Mute"
+        ></button>
+      </div>
+      <main id="home">
+        <canvas
+          id="logo"
+          width="900"
+          height="516"
+          role="img"
+          aria-label="Void Rush"
+        ></canvas>
+        <p>Survive the swarm. Collect gems to level up.</p>
+        <button class="action" id="play">
+          <span data-icon="play"></span>PLAY <small>ENTER</small>
+        </button>
+        <nav id="homeNav">
+          <button id="catalog"></button><button id="shop"></button>
+        </nav>
+        <div class="controls">
+          <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>or</span
+          ><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd><span>Move</span
+          ><i></i><span data-icon="aim"></span>Auto-fire
+        </div>
+      </main>
+      <section id="hud" hidden>
+        <div id="stats" class="mono">
+          <div class="row">
+            <span style="color: #ff427a" data-icon="heart"></span>HP
+            <b id="hpText"></b>
+          </div>
+          <div class="bar"><div id="hp"></div></div>
+          <div class="row" style="color: var(--ice)">
+            <span id="level"></span><b id="xpText"></b>
+          </div>
+          <div class="bar" style="height: 10px"><div id="xp"></div></div>
+          <div id="rescue"></div>
+          <div id="kit"></div>
+        </div>
+        <div class="center">
+          <div id="timer" class="clock"></div>
+          <div id="frags" class="mono">
+            <span data-icon="skull"></span><span id="kills"></span
+            ><span id="earned" class="cash"></span>
+          </div>
+          <div id="bossUI" class="mono" hidden></div>
+        </div>
+        <div id="notice"></div>
+      </section>
+      <section class="veil" id="modal" hidden>
+        <div class="panel">
+          <div class="tag" id="label"></div>
+          <h1 id="heading"></h1>
+          <div id="cards"></div>
+          <div id="results"></div>
+          <button id="resume" class="action"></button
+          ><button id="endless" class="action" hidden>PLAY ENDLESS</button
+          ><button id="menu">Title screen</button>
+        </div>
+      </section>
+    </div>
+    <dialog id="overlay" aria-labelledby="sectionTitle">
+      <header>
+        <h2 id="sectionTitle"></h2>
+        <b class="cash" id="shopBalance" hidden></b
+        ><button class="square" id="closeMenu" aria-label="Chiudi">✕</button>
+      </header>
+      <div id="book">
+        <nav id="library"></nav>
+        <article id="page"></article>
+      </div>
+      <div id="soon" hidden></div>
+    </dialog>
+
+    <dialog id="preview" aria-labelledby="demoName">
+      <header>
+        <h2 class="rain" id="demoName"></h2>
+        <button class="square" id="demoClose" aria-label="Chiudi">✕</button>
+      </header>
+      <canvas id="demoCanvas" width="1000" height="510"></canvas>
+      <div id="previewBody">
+        <div id="demoLevels"></div>
+        <div id="demoStats"></div>
+        <p id="demoDesc"></p>
+        <button class="pill" id="demoFinal"></button>
+        <p id="demoEvo"></p>
+      </div>
+    </dialog>
+    <output hidden id="metrics"></output>
+    <dialog id="devPanel">
+      <header>
+        <h2>DEV · Laboratorio</h2>
+        <button id="devClose">✕</button>
+      </header>
+      <main>
+        <p id="devInfo"></p>
+        <div>
+          <button id="devAll">Sblocca tutto</button
+          ><button id="devMoney">+100.000 Coins test</button>
+        </div>
+        <div>
+          <button id="devStart" class="primary">Nuova run test</button
+          ><button id="devMax">Max tutte (19)</button
+          ><label><input id="god" type="checkbox" /> Invincibile</label>
+        </div>
+        <div>
+          <select id="devKey" aria-label="Abilità"></select
+          ><select id="devLevel" aria-label="Livello"></select
+          ><label><input type="checkbox" id="devEvo" /> Evoluta</label>
+        </div>
+        <div>
+          <button id="devApply">Applica</button
+          ><button id="devOnly">Prova solo questa</button>
+        </div>
+        <div>
+          <select id="devBoss" aria-label="Boss"></select
+          ><button id="summon">Evoca boss</button>
+        </div>
+        <div>
+          <select id="devTime" aria-label="Tempo"></select
+          ><button id="jump">Imposta tempo</button>
+        </div>
+        <p>
+          Le modifiche sono temporanee. Cambiare tempo ripulisce l’arena e
+          attiva il boss del checkpoint.
+        </p>
+        <button id="devReset">Reset DEV · Torna al menu</button>
+      </main>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
