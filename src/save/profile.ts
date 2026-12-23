@@ -1,3 +1,5 @@
+import { active, worlds, selectWorld, loadout } from "../worlds/registry";
+import { records, recordBoss } from "../worlds/progression";
 import { S } from "./../game/state";
 import { $ } from "./../ui/dom";
 import { saveKey, prices, DEV_MODE_ENABLED } from "./../game/config";
@@ -13,7 +15,7 @@ export function readProgress() {
   } catch (e) {
     if (!(e instanceof SyntaxError)) storageWarning();
   }
-  if (data?.version !== 1) data = {};
+  if (data?.version !== 1 && data?.version !== 2) data = {};
   const count = (n: unknown) =>
     typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : 0;
   const valid = (arr: unknown, group: object): string[] =>
@@ -30,7 +32,10 @@ export function readProgress() {
         ]
       : [];
   return {
-    version: 1,
+    version: 2,
+    worlds: records(data),
+    selected: data.selected,
+    hero: [1, 2].includes(data.hero!) ? data.hero! : 0,
     coins: count(data.coins),
     abilities: valid(data.abilities, legends),
     evolutions: valid(data.evolutions, forms),
@@ -41,6 +46,19 @@ export function readProgress() {
   };
 }
 export const progress = readProgress();
+export function restoreSelection() {
+  selectWorld(
+    worlds.find(
+      (w) => w.id === progress.selected && progress.worlds[w.id].open,
+    ) ?? worlds[0],
+  );
+  loadout.hero = progress.hero;
+}
+restoreSelection();
+let remainder = 0;
+export function resetCurrency() {
+  remainder = 0;
+}
 export function persist() {
   if (S.sessionOnly) return;
   try {
@@ -69,8 +87,19 @@ export function balance() {
     !DEV_MODE_ENABLED ||
     !(S.mode === "home" || (S.dev && ["play", "pause"].includes(S.mode)));
 }
-export function award(coins = 0, kill = false, bossKill = false, win = false) {
+export function award(
+  coins = 0,
+  kill = false,
+  bossKill = false,
+  win = false,
+  bossId = -1,
+) {
   if (S.demo) return;
+  const cents = coins * Math.round(active.mult * 100) + remainder;
+  coins = Math.floor(cents / 100);
+  remainder = cents % 100;
+  if (bossKill && !S.testRun && !S.dev)
+    coins += recordBoss(progress.worlds, active, bossId);
   S.earned += coins;
   if (S.testRun || S.dev) return;
   progress.coins += coins;
@@ -81,6 +110,8 @@ export function award(coins = 0, kill = false, bossKill = false, win = false) {
 }
 export function flushRun() {
   if (!S.demo && !S.testRun && !S.dev && S.mode !== "home" && S.p) {
+    const row = progress.worlds[active.id];
+    row.best = Math.max(row.best, Math.floor(S.time));
     progress.best = Math.max(progress.best, Math.floor(S.time));
     persist();
   }

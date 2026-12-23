@@ -1,6 +1,6 @@
 import { Lens } from "../render/lens";
 import { meter } from "../ui/graphics";
-import { fx, particleStride } from "../render/quality";
+import { adapt, fx, particleStride } from "../render/quality";
 import Phaser from "phaser";
 import { S } from "../game/state";
 import { setup } from "../game/setup";
@@ -8,6 +8,8 @@ import { frame } from "../game/simulation";
 import { bindAudio } from "../audio/context";
 
 export class ArenaScene extends Phaser.Scene {
+  private nextPaint = 0;
+  private lastPaint = 0;
   private lens?: Lens;
   private plane!: Phaser.GameObjects.Image;
   private layer!: Phaser.Textures.CanvasTexture;
@@ -50,13 +52,23 @@ export class ArenaScene extends Phaser.Scene {
       S.ctx = this.layer.context;
       S.dirty = true;
     }
+    adapt(delta);
+    const interval = 1000 / fx.fps;
+    const paint = S.dirty || now + 0.4 >= this.nextPaint;
+    if (paint) {
+      this.nextPaint =
+        now - this.nextPaint > interval
+          ? now + interval
+          : this.nextPaint + interval;
+      meter(this.lastPaint ? now - this.lastPaint : delta);
+      this.lastPaint = now;
+    }
     const draw =
       S.dirty ||
       S.mode === "play" ||
       (S.mode === "home" && !document.querySelector("dialog[open]"));
-    frame(now, delta);
-    meter(delta);
-    if (!draw) return;
+    frame(now, delta, paint);
+    if (!draw || !paint) return;
     this.layer.refresh();
     this.lens?.apply(this.plane);
     let count = 0;

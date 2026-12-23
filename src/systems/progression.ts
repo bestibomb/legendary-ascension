@@ -11,7 +11,7 @@ import {
 } from "./../abilities/catalog";
 import { owned } from "./../save/profile";
 import { S } from "./../game/state";
-import { weights, spectrum } from "./../game/config";
+import { weights } from "./../game/config";
 import { need, healAmount } from "./../abilities/balance";
 import { $ } from "./../ui/dom";
 import { card, kit } from "./../ui/cards";
@@ -127,7 +127,17 @@ export function empower(k: string) {
         detail +
         "</small>",
     );
-    for (let c of spectrum) burst(S.p.x, S.p.y, c, 8);
+    for (let c of [
+      "#fff",
+      "#aab0bb",
+      "#eceff4",
+      "#858d99",
+      "#d9dde1",
+      "#ffffff",
+      "#b8bfc7",
+      "#dadde1",
+    ])
+      burst(S.p.x, S.p.y, c, 8);
     tune(full ? [330, 494, 660, 830, 988, 1320, 1660] : [660, 880, 1320], 0.09);
   }
 }

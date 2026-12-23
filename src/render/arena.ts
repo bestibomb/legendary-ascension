@@ -1,3 +1,6 @@
+import { active as world, loadout } from "../worlds/registry";
+import { landscape, portrait } from "../worlds/art";
+import { climate, storm } from "../worlds/environment";
 import { fx, particleStride, crowd } from "./quality";
 import { stream, network, discharge } from "./energy";
 import { weather, element, shock, meteor, orbital } from "./elements";
@@ -321,14 +324,15 @@ export function drawChief(e: Enemy) {
   S.ctx.restore();
 }
 export function drawMagic(hostile: boolean) {
-  if (!hostile) weather();
+  if (!hostile && (!world.event || S.demo)) weather();
   for (let f of S.fields) {
     if (!!f.hostile !== hostile) continue;
     let { x, y, c, r, a, kind: k } = f,
       t = f.d - f.life;
     if (hostile) {
       let active = t >= f.delay;
-      if (f.owner.id === 7) c = spectrum[Math.floor(S.time * 3) % 8];
+      if (f.owner?.id === 7 && !world.event)
+        c = spectrum[Math.floor(S.time * 3) % 8];
       if (k === "clone" && active) {
         glow(x, y, 48 + 6 * Math.sin(S.time * 6), "#ff3e86bc");
         circle(x, y, 25, "#ff4979", 2);
@@ -357,7 +361,7 @@ export function drawMagic(hostile: boolean) {
           stream(
             f,
             a + (tau * i) / f.count,
-            f.owner.id === 7 ? spectrum[(i * 2) % 8] : c,
+            f.owner?.id === 7 && !world.event ? spectrum[(i * 2) % 8] : c,
             k === "beam" ? 16 : 56,
           );
       } else if (k === "wave") {
@@ -377,7 +381,7 @@ export function drawMagic(hostile: boolean) {
           a + f.gap,
           a + tau - f.gap,
           c,
-          active ? 9 : 4,
+          active ? (f.environment ? 23 : 9) : 4,
         );
       } else {
         circle(x, y, r, active ? c + "54" : "#ff29442e");
@@ -388,6 +392,46 @@ export function drawMagic(hostile: boolean) {
         }
         if (active && k === "strike")
           discharge(x - 55, y - 710, x, y, t - f.delay, f.life, true, 10, true);
+        if (f.environment) {
+          if (f.kind === "strike") {
+            if (active) line(x, y - 570, x, y, "#ffffffaa", 12);
+            else circle(x, y, r * 0.54, c, 2);
+          }
+          if (fx.boxes) circle(x, y, r, "#bfff43", 1);
+          const z = Math.min(1, t / f.delay);
+          for (let j = 0; j < 7; j++) {
+            const b = (j * tau) / 7,
+              o = offset(f, b + S.time * 0.32, r * 0.72 * z);
+            if (k === "crystal" || k === "ice")
+              pixelPoly(
+                S.ctx,
+                c + "99",
+                o.x - 6,
+                o.y,
+                o.x,
+                o.y - z * 27,
+                o.x + 6,
+                o.y,
+              );
+            else if (k === "strike" || k === "rift") {
+              const q = offset(f, b + S.time * 0.32 + tau / 7, r * 0.72 * z);
+              line(o.x, o.y, q.x, q.y, c, 2);
+            } else if (k === "emp") arc(f, r * z * 0.65, b, b + 0.6, c, 3);
+            else if (k === "gravity")
+              arc(
+                f,
+                r * (1 - ((S.time * 0.5 + j / 7) % 1)),
+                b + S.time,
+                b + S.time + 2,
+                c,
+                2,
+              );
+            else if (k === "lava" || k === "eruption")
+              line(x, y, o.x, o.y, c + "a0", 2 + z * 2);
+            else
+              circle(o.x, o.y, 6 + 4 * Math.sin(j + S.time * 4), c + "88", 2);
+          }
+        }
         if (k === "trap") {
           for (let j = 0; j < 4; j++) {
             const phase = (S.time * 0.8 + j * 0.25) % 1;
@@ -437,7 +481,30 @@ export function arena() {
   S.ctx.scale(S.scale, S.scale);
   S.ctx.translate(-S.cam.x, -S.cam.y);
   S.ctx.imageSmoothingEnabled = false;
-  grid(hw, hh);
+  if (!world.event || S.demo) grid(hw, hh);
+  else
+    landscape(
+      S.ctx,
+      world,
+      S.cam,
+      hw,
+      hh,
+      S.time,
+      climate.seed,
+      storm()
+        ? Math.min(
+            1,
+            climate.until - S.time,
+            S.time - climate.until + world.duration,
+          )
+        : 0,
+      loadout.stress,
+    );
+  if (loadout.regions) {
+    for (const r of [395, 550]) circle(S.p.x, S.p.y, r, "#bfff43", 2);
+    S.ctx.strokeStyle = "#bfff43";
+    S.ctx.strokeRect(-bound, -bound, 2 * bound, 2 * bound);
+  }
   drawMagic(false);
   residue();
 
@@ -464,6 +531,43 @@ export function arena() {
         x = Math.round(e.x),
         y = Math.round(e.y + Math.sin(S.time * 5 + e.phase) * 2);
       entityArt(e);
+      if (e.unit || (e.id === 7 && world.event)) {
+        if (e.action === "aim" || e.action === "forming") {
+          const len =
+            e.unit?.skill === "charge"
+              ? 305
+              : e.unit?.skill === "lunge"
+                ? 152
+                : 350;
+          if (!e.destination && e.action === "aim")
+            line(
+              x,
+              y,
+              x + Math.cos(e.angle) * len,
+              y + Math.sin(e.angle) * len,
+              "#ff738abb",
+              2,
+            );
+          circle(x, y, e.r + 6 + e.wait * 15, "#ff796f", 2);
+        }
+        if (e.destination) circle(e.destination.x, e.destination.y, 33, e.c, 3);
+        if (e.elite) circle(x, y, e.r + 6, "#ffd678", 2);
+        portrait(
+          S.ctx,
+          world,
+          e.slot ?? 3,
+          x,
+          y,
+          e.r,
+          S.time + e.phase,
+          e.stage,
+          e.flash > 0 && !fx.dim,
+        );
+        if (e.ward > S.time || e.block) circle(x, y, e.r + 8, e.c, 5);
+        if (e.weakEnd > S.time && e.weakStart <= S.time)
+          circle(x, y, e.r + 10, "#ff5666", 4);
+        continue;
+      }
       if (i === 3) {
         drawChief(e);
         continue;
@@ -548,6 +652,13 @@ export function arena() {
   S.ctx.rotate(tilt());
   S.ctx.scale(S.p.face * 2.3, 2.3);
   stamp(S.ctx, 4);
+  if (!S.demo && loadout.hero === 1) {
+    pixelPoly(S.ctx, "#368ebd", 1, -2, 9, -2, 9, 4, 5, 8, 1, 4);
+    line(5, -1, 5, 5, "#fff", 1);
+    line(2, 1, 8, 1, "#fff", 1);
+  } else if (!S.demo && loadout.hero === 2) {
+    pixelPoly(S.ctx, "#df8aff", -3, 0, -13, -4, -9, 1, -15, 3, -7, 4);
+  }
   S.ctx.restore();
   for (let i = 0; i < bladeCount(); i++) {
     let b = bladePos(i);

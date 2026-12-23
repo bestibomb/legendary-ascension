@@ -1,3 +1,4 @@
+import { initAtlas } from "../worlds/menu";
 import { initGraphics } from "../ui/graphics";
 import { icon, $, paths } from "./../ui/dom";
 import { drawLogo } from "./../render/title";
@@ -80,6 +81,7 @@ export function setup() {
     S.dirty = true;
     S.last = 0;
   }
+  initAtlas();
   initDev();
   $("library").onclick = (e) => {
     let b = (e.target as HTMLElement).closest("button");
@@ -103,7 +105,7 @@ export function setup() {
   };
   addEventListener("keydown", (e) => {
     if (
-      document.querySelector("#graphics[open]") ||
+      document.querySelector("#graphics[open],#atlas[open]") ||
       $("overlay").open ||
       $("devPanel").open ||
       S.demo

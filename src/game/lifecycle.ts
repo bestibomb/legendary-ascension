@@ -1,3 +1,7 @@
+import { quiet } from "../worlds/ambience";
+import { resetClimate } from "../worlds/environment";
+import { active, loadout, heroes } from "../worlds/registry";
+import { resetCurrency } from "../save/profile";
 import { S } from "./state";
 import { balance, flushRun, progress } from "./../save/profile";
 import { $, icon } from "./../ui/dom";
@@ -12,7 +16,10 @@ import { resetTouchMovement } from "../ui/touch";
 export const selecting = () => S.mode === "upgrade" || S.mode === "reward";
 export function state(name: Mode) {
   resetTouchMovement();
+  if (name !== "play") quiet();
   S.mode = name;
+  if (name === "home")
+    $("route").textContent = heroes[loadout.hero] + " · " + active.name;
   $("touchMove").hidden = name !== "play";
   balance();
   S.acc = 0;
@@ -80,6 +87,9 @@ export function resetWorld() {
     S.noticeEnd =
       0;
   S.spawnIn = 0.8;
+  resetClimate();
+  resetCurrency();
+  if (!S.demo && loadout.hero === 1) S.p.hp = S.p.max = 132;
 }
 export function start() {
   if (S.demo) return;
@@ -109,7 +119,7 @@ export function gameOver(win = false) {
     0.16,
   );
   $("label").textContent = win
-    ? "The Absolute One defeated"
+    ? active.boss + " defeated"
     : S.forever
       ? "Endless mode"
       : !S.testRun && S.time > S.best

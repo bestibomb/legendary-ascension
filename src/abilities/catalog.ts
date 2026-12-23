@@ -120,7 +120,7 @@ export const evolved = (k: string) =>
   !!S.p.asc[k] || (!!legends[k] && S.p.mods[k] === 10 && !S.p.suppressed[k]);
 export const eligible = (k: string) =>
   owned(k) && !!forms[k] && S.p.mods[k] === 10 && !S.p.asc[k];
-export const palette = ["#e5e9ff", "#48afff", "#dc79ff", "#ff9bee"];
+export const palette = ["#e5e9ff", "#48afff", "#dc79ff", "#e7ebf1"];
 export const colorOf = (k: string) => palette[rank(k)];
 export const nameOf = (k: string) =>
   evolved(k) ? forms[k]?.[0] || legends[k][2] : upgrades[k][0];

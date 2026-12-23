@@ -1,6 +1,9 @@
+import { climateStep, terrain } from "../worlds/environment";
+import { act } from "../worlds/units";
+import { active } from "../worlds/registry";
 import { fx } from "../render/quality";
 import { S } from "./state";
-import { dt, held, bound, schedule } from "./config";
+import { dt, held, bound } from "./config";
 import { award } from "./../save/profile";
 import { speed, power, pull, xpFactor, need } from "./../abilities/balance";
 import { clamp, rand, tau, dir, dist2, compact } from "./math";
@@ -38,8 +41,9 @@ export function step() {
       (S.p.sprint > S.time ? 1.56 : 1) *
       dt) /
     Math.max(1, Math.hypot(dx, dy));
-  S.p.x = clamp(S.p.x + dx * stride, -bound + 18, bound - 18);
-  S.p.y = clamp(S.p.y + dy * stride, -bound + 18, bound - 18);
+  [dx, dy] = terrain(dx * stride, dy * stride);
+  S.p.x = clamp(S.p.x + dx, -bound + 18, bound - 18);
+  S.p.y = clamp(S.p.y + dy, -bound + 18, bound - 18);
   S.p.moving = !!(dx || dy);
   sustain();
   S.p.inv = Math.max(0, S.p.inv - dt);
@@ -47,12 +51,17 @@ export function step() {
   S.cam.y += (S.p.y - S.cam.y) * 0.15;
   S.shake = Math.max(0, S.shake - 23 * dt);
   if (!S.demo)
-    schedule.forEach(([s], i) => {
+    active.timeline.forEach(([s], i) => {
       if (S.tick === s * 60) arrival(i);
     });
   if (!S.demo && (S.tick === 9000 || S.tick === 14400 || S.tick === 21600))
     spawn(S.tick === 9000 ? 4 : S.tick === 14400 ? 5 : 6, 355, rand(0, tau));
+  climateStep();
   hazards();
+  if (active.event) {
+    S.p.x = clamp(S.p.x, 18 - bound, bound - 18);
+    S.p.y = clamp(S.p.y, 18 - bound, bound - 18);
+  }
   S.spawnIn -= dt;
   if (S.spawnIn <= 0) wave();
   for (let e of S.enemies) {
@@ -65,6 +74,7 @@ export function step() {
     if (e.hp <= 0) continue;
     if (e.id != null) chief(e, a, d);
     else if ((e.mult = factor(e)) === 0) continue;
+    else if (e.unit) act(e, a, d);
     else if (e.type > 3) specialist(e, a, d);
     else if (e.type === 2) {
       if (d > 285) move(e, a, e.speed * 1.35);
@@ -133,10 +143,12 @@ export function step() {
   });
   compact(S.enemies, (e) => {
     if (e.hp <= 0) return false;
-    if (dist2(e, S.p) < (e.r + 11) ** 2)
+    if (e.action !== "forming" && dist2(e, S.p) < (e.r + 11) ** 2)
       hurt(
         Math.round(
-          (e.child ? 7 : [10, 23, 11, 26, 17, 20, 14][e.type]) *
+          (e.child
+            ? 7
+            : (e.unit?.damage ?? [10, 23, 11, 26, 17, 20, 14][e.type])) *
             (e.id != null ? 1 : 1 + 0.55 * lateScale()),
         ),
       );
@@ -188,7 +200,7 @@ export function step() {
   if (S.p.hp <= 0) gameOver();
   else if (S.rewards || S.p.xp >= need() || (S.won && !S.forever)) advance();
 }
-export function frame(now: number, delta: number) {
+export function frame(now: number, delta: number, paint = true) {
   let elapsed = S.last ? Math.min(0.1, delta / 1000) : 0;
   S.last = now;
   if (!document.hidden) {
@@ -199,13 +211,13 @@ export function frame(now: number, delta: number) {
         S.acc -= dt;
         step();
       }
-      hud();
-      S.dirty = true;
+      if (paint) hud();
+      S.dirty = paint || S.mode !== "play";
     }
-    if (S.mode === "home" || S.dirty) {
+    if (paint && (S.mode === "home" || S.dirty)) {
       S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
       if (S.mode === "home") {
-        if (!$("overlay").open || S.dirty) titleFrame(now / 1000);
+        if (!document.querySelector("dialog[open]") || S.dirty) titleFrame(now / 1000);
       } else arena();
       S.dirty = false;
     }

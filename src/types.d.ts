@@ -169,3 +169,28 @@ interface Field extends Point {
   radius: number;
   seen: Set<Enemy>;
 }
+interface Profile {
+  worlds?: Record<
+    string,
+    {
+      open: boolean;
+      clears: number;
+      claimed: boolean;
+      best: number;
+      bosses: number;
+      juggernaut: boolean;
+    }
+  >;
+  selected?: string;
+  hero?: number;
+}
+interface Enemy {
+  unit?: import("./worlds/registry").Unit;
+  slot?: number;
+  destination?: Point;
+}
+interface Field {
+  environment?: boolean;
+  damage?: number;
+  slide?: number;
+}

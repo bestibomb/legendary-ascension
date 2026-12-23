@@ -1,3 +1,5 @@
+import { worldLab } from "../worlds/lab";
+import { resetClimate } from "../worlds/environment";
 import { resetQuality } from "../render/quality";
 import { initLab } from "../ui/graphics";
 import { DEV_MODE_ENABLED, schedule } from "./../game/config";
@@ -113,6 +115,7 @@ export function initDev() {
       keys.forEach((k) => assignAbility(k, 10, true));
     });
   initLab(run, clearPowers);
+  worldLab(run);
   function apply(only: boolean) {
     run(() => {
       clearPowers();
@@ -137,6 +140,7 @@ export function initDev() {
     run(() => {
       S.time = +$("devTime").value;
       S.tick = S.time * 60;
+      resetClimate();
       S.bosses = [];
       S.boss = null;
       S.enemies = [];

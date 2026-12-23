@@ -1,3 +1,4 @@
+import { loadout } from "../worlds/registry";
 import { field } from "./fields";
 import { S } from "./../game/state";
 import { tau, offset, dir, rand, dist2 } from "./../game/math";
@@ -30,29 +31,54 @@ export function weapons() {
   S.p.pulse -= dt;
   S.spin += dt * (4.4 + 0.22 * M.blade);
   if (S.p.fire <= 0 && S.shots.length < 145) {
-    let e = nearest(S.p, 485);
+    const hero = S.demo ? 0 : loadout.hero;
+    let e = nearest(S.p, hero === 1 ? 305 : 485);
     if (e) {
-      let a = dir(S.p, e),
-        rapid = A.rate && S.time % 4.5 < 1.2;
-      for (let j = rapid ? -1 : 0; j <= (rapid ? 1 : 0); j++) {
-        let b = a + j * 0.17;
-        S.shots.push({
-          x: S.p.x,
-          y: S.p.y,
-          vx: Math.cos(b) * 690,
-          vy: Math.sin(b) * 690,
-          life: 0.87,
-          n: damage(),
-          bolt: true,
-          pierce: A.rate ? (rapid ? 3 : 1) : 0,
-          seen: A.rate ? new Set() : null,
-          c: rapid ? "#fff387" : undefined,
-        });
+      if (hero === 1) {
+        area(S.p, 310, damage() * 1.25, "#a4dfff");
+        ring(S.p.x, S.p.y, 310, "#a4dfff", 0.31);
+        const rapid = A.rate && S.time % 4.5 < 1.2;
+        for (let j = rapid ? -1 : 0; j <= (rapid ? 1 : 0); j++) {
+          const a = dir(S.p, e) + 0.2 * j;
+          S.shots.push({
+            x: S.p.x,
+            y: S.p.y,
+            vx: 540 * Math.cos(a),
+            vy: 540 * Math.sin(a),
+            life: 0.63,
+            n: damage(),
+            bolt: true,
+            pierce: A.rate ? 3 : 0,
+            seen: new Set(),
+            c: "#b7eaff",
+          });
+        }
+        S.p.fire = (2.2 / fireRate()) * (rapid ? 0.55 : 1);
+        tone(170, 70, 0.15, 0.13);
+      } else {
+        let a = dir(S.p, e),
+          rapid = A.rate && S.time % 4.5 < 1.2;
+        for (let j = rapid ? -1 : 0; j <= (rapid ? 1 : 0); j++) {
+          let b = a + j * 0.17;
+          S.shots.push({
+            x: S.p.x,
+            y: S.p.y,
+            vx: Math.cos(b) * 690,
+            vy: Math.sin(b) * 690,
+            life: 0.87,
+            n: damage(),
+            bolt: true,
+            pierce:
+              hero === 2 ? 2 + (A.rate ? 2 : 0) : A.rate ? (rapid ? 3 : 1) : 0,
+            seen: hero === 2 || A.rate ? new Set() : null,
+            c: hero === 2 ? "#dfabff" : rapid ? "#fff387" : undefined,
+          });
+        }
+        S.p.face = Math.cos(a) < 0 ? -1 : 1;
+        S.p.fire =
+          Math.max(-dt, S.p.fire) + (1 / fireRate()) * (rapid ? 0.55 : 1);
+        tone(850, 165, 0.095, 0.095, "triangle");
       }
-      S.p.face = Math.cos(a) < 0 ? -1 : 1;
-      S.p.fire =
-        Math.max(-dt, S.p.fire) + (1 / fireRate()) * (rapid ? 0.55 : 1);
-      tone(850, 165, 0.095, 0.095, "triangle");
     }
   }
   if (M.bolt && S.p.zap <= 0) {

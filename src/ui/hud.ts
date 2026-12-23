@@ -1,3 +1,4 @@
+import { active } from "../worlds/registry";
 import { $ } from "./dom";
 import { S } from "./../game/state";
 import { clock } from "./../game/math";
@@ -52,12 +53,16 @@ export function bars() {
         '">' +
         e.name +
         (e.id === 7
-          ? " · " + phaseNames[e.stage - 1]
+          ? " · " + (active.phases[e.stage - 1] ?? phaseNames[e.stage - 1])
           : (e.id ?? -1) >= 5
             ? " · " + e.stage
             : "") +
         '<div class="bar ' +
-        (e.id === 7 ? "finalBar" : "") +
+        (e.id === 7
+          ? active.phases.length === 3
+            ? "finalBar thirds"
+            : "finalBar"
+          : "") +
         '"><div style="' +
         (e.id === 7 ? "" : "background:" + e.c) +
         '"></div></div></div>',

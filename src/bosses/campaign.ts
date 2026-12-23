@@ -1,3 +1,6 @@
+import { active as w } from "../worlds/registry";
+import { encounter } from "../worlds/boss";
+import { status } from "../worlds/environment";
 import {
   gates,
   bound,
@@ -19,6 +22,8 @@ import { $ } from "./../ui/dom";
 import { field, factor } from "./../abilities/fields";
 import { hurt } from "./../systems/health";
 export function gate(e: Enemy) {
+  if (e.id === 7 && w.event)
+    return Math.floor(e.max * (1 - e.stage / w.phases.length));
   return Math.floor(e.max * (gates[e.id!]?.[e.stage - 1] || 0));
 }
 export function lateAttack(e: Enemy, a: number) {
@@ -131,7 +136,7 @@ export function lateAttack(e: Enemy, a: number) {
 export function arrival(id: number) {
   if (S.seenBoss.has(id)) return;
   S.seenBoss.add(id);
-  let [, name, c, hp] = schedule[id],
+  let [, name, c, hp] = w.timeline[id],
     e = spawn(3, 315, rand(0, tau));
   Object.assign(e, {
     id,
@@ -155,7 +160,13 @@ export function arrival(id: number) {
 }
 export function defeatedBoss(e: Enemy) {
   if (!S.bosses.includes(e)) return;
-  award(e.id === 7 ? 750 : e.id === 6 ? 250 : 100, false, true, e.id === 7);
+  award(
+    e.id === 7 ? 750 : e.id === 6 ? 250 : 100,
+    false,
+    true,
+    e.id === 7,
+    e.id,
+  );
   S.bosses = S.bosses.filter((b) => b !== e);
   S.boss = S.bosses.at(-1) ?? null;
   bars();
@@ -217,7 +228,9 @@ export function chief(e: Enemy, a: number, d: number) {
     bars();
     announce(
       id === 7
-        ? '<span class="rain">' + phaseNames[e.stage - 1] + "</span>"
+        ? '<span class="rain">' +
+            (w.phases[e.stage - 1] ?? phaseNames[e.stage - 1]) +
+            "</span>"
         : e.name + " · " + e.stage,
     );
     if (id >= 6) {
@@ -231,6 +244,15 @@ export function chief(e: Enemy, a: number, d: number) {
     S.shake = 7;
   }
   e.wait -= dt * factor(e);
+  if (e.action === "warp") {
+    if (e.wait <= 0) {
+      Object.assign(e, e.destination);
+      delete e.destination;
+      e.action = "follow";
+      e.wait = 0.75;
+    }
+    return;
+  }
   if (e.action === "dash") {
     move(e, e.angle, 705);
     if (e.wait <= 0) {
@@ -254,7 +276,8 @@ export function chief(e: Enemy, a: number, d: number) {
   else if (id) move(e, a + Math.PI / 2, 55 + id * 10);
   if (e.wait > 0) return;
   if (id >= 6) {
-    lateAttack(e, a);
+    if (id === 7 && w.event) encounter(e, a);
+    else lateAttack(e, a);
     return;
   }
   let list =
@@ -319,13 +342,16 @@ export function hazards() {
       if (age < 0) continue;
       let d = Math.sqrt(dist2(S.p, f)),
         k = f.kind;
+      if (f.slide) f.y += f.slide * dt;
+      if (f.environment) status(f, d, age);
+      if (f.environment && !f.count && k !== "wave") continue;
       if (f.count) {
         f.a += dt * (f.turn ?? (k === "beam" ? 0.65 : 0.92));
         for (let i = 0; i < f.count; i++)
           if (
             ray(f, S.p, f.a + (i * tau) / f.count, f.r, k === "beam" ? 8 : 28)
           )
-            hurt(16);
+            hurt(f.damage ?? 16);
       } else if (k === "clone") {
         if (age >= f.nextShot) {
           let a = dir(f, S.p);
@@ -350,10 +376,10 @@ export function hazards() {
           Math.abs(d - age * 207) < 15 &&
           Math.cos(dir(f, S.p) - f.a) < Math.cos(f.gap)
         )
-          hurt(18);
+          hurt(f.damage ?? 18);
       } else if (k === "trap") {
         if (d < f.r) move(S.p, dir(S.p, f), 99);
-        if (d < 28) hurt(16);
+        if (d < 28) hurt(f.damage ?? 16);
       } else if (d < f.r + 6) hurt(k === "pool" ? 9 : 18);
       if (age < dt && !f.count) {
         ring(f.x, f.y, f.r, f.c);
