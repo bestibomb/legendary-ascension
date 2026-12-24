@@ -1,3 +1,4 @@
+import { normalize } from "../src/equipment/loadouts";
 import { it, expect, vi, beforeEach } from "vitest";
 import { worlds, selectWorld, loadout } from "../src/worlds/registry";
 import { recordBoss, records } from "../src/worlds/progression";
@@ -25,8 +26,11 @@ vi.hoisted(() => {
     setItem: (k: string, v: string) => storage.set(k, v),
   });
   vi.stubGlobal("document", {
-    body: { classList: { contains: () => true } },
+    body: { dataset: {}, classList: { contains: () => true } },
     getElementById: () => ({
+      classList: { remove() {} },
+      setAttribute() {},
+      dataset: {},
       children: Array.from({ length: 8 }, () => ({
         lastElementChild: { firstElementChild: { style: {} } },
       })),
@@ -127,7 +131,14 @@ for (const w of worlds.slice(1)) {
       selectWorld(w);
       resetWorld();
       S.testRun = true;
-      S.dev = { coins: 0, abilities: [], evolutions: [], god: true };
+      S.dev = {
+        heroes: ["vanguard"],
+        selectedHero: "vanguard",
+        coins: 0,
+        abilities: [],
+        evolutions: [],
+        god: true,
+      };
       trigger();
       expect(storm()).toBe(true);
       for (let i = 0; i < 2; i++) hazard(i);
@@ -153,10 +164,17 @@ for (const w of worlds.slice(1)) {
   it(w.id + " · all hero loadouts under evolved late-game effects", () => {
     selectWorld(w);
     S.testRun = true;
-    S.dev = { coins: 0, abilities: [], evolutions: [], god: true };
+    S.dev = {
+      heroes: ["vanguard"],
+      selectedHero: "vanguard",
+      coins: 0,
+      abilities: [],
+      evolutions: [],
+      god: true,
+    };
     for (let i = 0; i < 3; i++) {
       loadout.hero = i;
-      resetWorld();
+      resetWorld((["vanguard", "aegis", "kage"] as const)[i]);
       S.p.xp = -1e6;
       Object.keys(entries).forEach((k) => assignAbility(k, 10, true));
       S.tick = 71999;
@@ -184,8 +202,25 @@ it.runIf(!!import.meta.env.VITE_LONG_RUN).each(worlds)(
       selectWorld(w);
       loadout.hero = worlds.indexOf(w) % 3;
       S.testRun = true;
-      S.dev = { coins: 0, abilities: [], evolutions: [], god: true };
-      resetWorld();
+      S.dev = {
+        heroes: ["vanguard"],
+        selectedHero: "vanguard",
+        coins: 0,
+        abilities: [],
+        evolutions: [],
+        god: true,
+      };
+      const hero = (["vanguard", "aegis", "kage"] as const)[loadout.hero];
+      const gear = normalize({
+        found: ["storm", "mirror", "cosmos", "engine", "abyss"],
+      });
+      gear.sets[hero] = [
+        "storm",
+        "mirror",
+        (["cosmos", "engine", "abyss"] as const)[loadout.hero],
+      ];
+      S.dev.vault = gear;
+      resetWorld(hero);
       Object.keys(entries).forEach((k) => assignAbility(k, 10, true));
       let events = 0;
       while (S.tick < 81000 && S.mode !== "victory" && S.p.hp > 0) {
@@ -197,6 +232,7 @@ it.runIf(!!import.meta.env.VITE_LONG_RUN).each(worlds)(
         else break;
       }
       console.log("Full run", S.time, S.defeated, S.kills, events, S.mode);
+      expect(S.p.gear.damage).toBeGreaterThan(0);
       expect(S.mode).toBe("victory");
       expect(S.defeated).toBe(8);
       if (w.event) expect(events).toBeGreaterThan(0);

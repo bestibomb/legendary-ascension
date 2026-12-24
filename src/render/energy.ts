@@ -1,3 +1,4 @@
+import { detail, trailDetail } from "./quality";
 import { S } from "../game/state";
 import { tier } from "../abilities/balance";
 import { evolved } from "../abilities/catalog";
@@ -78,7 +79,8 @@ export function stream(f: Field, a: number, c: string, w: number) {
     age = f.d - f.life - (f.delay || 0),
     blast = f.kind === "blast",
     stage = host ? 2 : tier(f.n || 10),
-    divine = !host && evolved("laser");
+    divine = host ? f.owner.id === 7 : evolved("laser");
+  if (divine) c = "#d9dde2";
   g.save();
   g.translate(f.x, f.y);
   g.rotate(a);
@@ -104,36 +106,42 @@ export function stream(f: Field, a: number, c: string, w: number) {
         (sign * w) / 2,
         r,
         (sign * w) / 2,
-        fx.boxes ? "#8bff33" : "#ff385c",
+        fx.boxes ? "#8bff33" : divine ? "#ffffff" : "#ff385c",
         host ? 2 : 1,
       );
   }
   g.globalAlpha *= 0.55 + 0.45 * power;
-  if (fx.trails && !blast && fx.quality && f.turn !== 0) {
+  if (fx.trails && !blast && trailDetail && f.turn !== 0) {
     g.save();
     g.rotate(-0.045 * Math.sign(f.turn ?? 1));
     line(0, 0, r, 0, c + "2a", width * 0.66);
     g.restore();
   }
   g.imageSmoothingEnabled = true;
-  const h = width * (fx.quality ? 3.5 : 1.6);
+  const h = width * (detail ? 3.5 : 1.6);
   g.drawImage(strip(c), 0, -h / 2, r, h);
-  if (!host && fx.quality > 1 && !fx.dim)
-    g.globalCompositeOperation = "lighter";
-  line(0, 0, r, 0, host ? "#ff6934" : c + "53", Math.max(1, width * 0.58));
+  if (!host && detail > 1 && !fx.dim) g.globalCompositeOperation = "lighter";
+  line(
+    0,
+    0,
+    r,
+    0,
+    divine ? "#50565e" : host ? "#ff6934" : c + "53",
+    Math.max(1, width * 0.58),
+  );
   line(0, 0, r, 0, fx.dim ? "#ffdfce" : "#ffffff", Math.max(1.3, width * 0.23));
-  if (fx.quality > 0) {
-    for (let j = 0; j <= fx.quality; j++) {
-      const u = (t * 1.1 + j / (fx.quality + 1)) % 1;
+  if (detail > 0) {
+    for (let j = 0; j <= detail; j++) {
+      const u = (t * 1.1 + j / (detail + 1)) % 1;
       g.save();
       g.translate(r * u, 0);
       g.scale(2, 0.65);
       g.globalAlpha *= Math.sin(u * Math.PI) * 0.68;
-      glow(0, 0, Math.min(32, 1.14 * width), divine ? "#68d3ff9f" : c + "99");
+      glow(0, 0, Math.min(32, 1.14 * width), divine ? "#ffffff9f" : c + "99");
       g.restore();
     }
   }
-  const bands = 1 + Math.min(stage, fx.quality) + (blast ? 2 : 0);
+  const bands = 1 + Math.min(stage, detail) + (blast ? 2 : 0);
   for (let i = 0; i < bands; i++) {
     g.beginPath();
     for (let j = 0; j <= 24; j++) {
@@ -149,7 +157,7 @@ export function stream(f: Field, a: number, c: string, w: number) {
       );
     }
     g.lineWidth = blast ? 3 : 1.25;
-    g.strokeStyle = divine && i % 2 ? "#75dcffbb" : "#fff7ddaa";
+    g.strokeStyle = divine ? "#f1f3f5bb" : "#fff7ddaa";
     g.stroke();
   }
   for (let i = 0; i < density(6 + stage * 2); i++) {
@@ -161,7 +169,7 @@ export function stream(f: Field, a: number, c: string, w: number) {
       y,
       Math.min(r, x + 5 + 26 * Math.sin(Math.PI * u)),
       y,
-      i % 2 ? "#ffffff" : "#ffdea1",
+      i % 2 || divine ? "#ffffff" : "#ffdea1",
       i % 3 ? 1 : 2,
     );
   }
@@ -214,10 +222,7 @@ export function discharge(
     (0.72 + 0.28 * bright) *
     flash();
   g.lineJoin = "round";
-  const steps = Math.max(
-      6,
-      Math.min(54, Math.ceil(len / (fx.quality ? 13 : 24))),
-    ),
+  const steps = Math.max(6, Math.min(54, Math.ceil(len / (detail ? 13 : 24)))),
     amp = Math.min(len * 0.13, strong ? 37 : 16);
   function ordinate(u: number) {
     const p = u * steps;
@@ -243,15 +248,11 @@ export function discharge(
     g.lineWidth = w;
     g.stroke();
   };
-  if (fx.quality) stroke(host ? "#ff3e583b" : "#724dff42", strong ? 26 : 11);
+  if (detail) stroke(host ? "#ff3e583b" : "#724dff42", strong ? 26 : 11);
   stroke(color + "95", strong ? 12 : 5);
   stroke("#edffff", (strong ? 3.8 : 1.75) + bright * 1.4);
   g.beginPath();
-  for (
-    let j = 0;
-    j < Math.min(2 + stage + fx.quality, Math.ceil(len / 36));
-    j++
-  ) {
+  for (let j = 0; j < Math.min(2 + stage + detail, Math.ceil(len / 36)); j++) {
     const u =
       Math.max(1, Math.floor(((0.15 + j * 0.237) % 0.88) * steps)) / steps;
     if (u > build) continue;
@@ -264,7 +265,7 @@ export function discharge(
         (j % 2 ? 1 : -1) *
         (3 + Math.min(len * 0.04, 10) * Math.sin(k * 14 + seed + age * 5));
       g.lineTo(bx, by);
-      if (k === 2 && fx.quality > 1) {
+      if (k === 2 && detail > 1) {
         g.lineTo(bx + 4, by - 9);
         g.lineTo(bx + 17, by - 14);
         g.moveTo(bx, by);
@@ -278,7 +279,7 @@ export function discharge(
 }
 export function network() {
   const g = S.ctx;
-  if (evolved("thunder") && fx.quality) {
+  if (evolved("thunder") && detail) {
     g.save();
     g.globalAlpha *= 0.18 * flash();
     glow(S.p.x, S.p.y, 510, "#3958ff91");

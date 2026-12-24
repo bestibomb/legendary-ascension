@@ -1,3 +1,4 @@
+import { gearHUD } from "../equipment/ui";
 import { active } from "../worlds/registry";
 import { $ } from "./dom";
 import { S } from "./../game/state";
@@ -5,10 +6,24 @@ import { clock } from "./../game/math";
 import { need } from "./../abilities/balance";
 import { phaseNames } from "./../game/config";
 export function hud() {
+  gearHUD();
   const set = (id: string, v: number | string) => {
     v = String(v);
     if ($(id).textContent !== v) $(id).textContent = v;
   };
+  const count = $("kit").childElementCount;
+  $("bag").hidden = !count;
+  if (count && $("bag").dataset.count !== String(count)) {
+    $("bag").dataset.count = String(count);
+    $("bag").innerHTML =
+      Array.from($("kit").querySelectorAll(".icon"))
+        .slice(0, 2)
+        .map((el) => el.outerHTML)
+        .join("") +
+      " " +
+      count +
+      " ▾";
+  }
   set("earned", "+" + S.earned);
   set("timer", clock(S.time));
   set("kills", S.kills);

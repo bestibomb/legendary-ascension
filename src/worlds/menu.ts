@@ -1,5 +1,7 @@
 import { S } from "../game/state";
 import { clock } from "../game/math";
+import { selectedHero, selectHero, account } from "../save/profile";
+import { roster, heroes as cast } from "../heroes/registry";
 import { progress, persist } from "../save/profile";
 import { active, worlds, heroes, loadout, selectWorld } from "./registry";
 import { landscape, portrait } from "./art";
@@ -38,8 +40,8 @@ export function initAtlas() {
  <p>${w.units.map((u) => u.name).join("　·　") || "Original enemy roster"}<br>Final boss　<b>${w.boss}</b></p>
  <small>${stats.clears ? "CLEARED ×" + stats.clears : "UNCLEARED"}　·　BEST ${clock(stats.best)}　·　${stats.bosses} BOSSES</small>
  <p>${requirements || "Available by default"}${w.first && !stats.claimed ? "　·　First clear +" + w.first + " CC" : ""}</p>
- <footer>${heroes.map((name, i) => `<button data-hero="${i}" aria-pressed="${hero === i}">${name}</button>`).join("")}</footer>
- <p>${["Pulse rifle · " + (index ? "8% more gem XP" : "Classic progression"), "Shield pulse · 132 HP · Close range", "Piercing kunai · Faster movement"][hero]}</p>
+ <footer>${heroes.map((name, i) => `<button data-hero="${i}" ${account().heroes.includes(roster[i]) ? "" : "disabled"} aria-pressed="${hero === i}">${name}</button>`).join("")}</footer>
+ <p>${cast[roster[hero]].description}</p>
  <button id="chooseWorld" ${open ? "" : "disabled"}>${open ? "SELECT" : "LOCKED"}</button></div></article></section>`;
     dialog
       .querySelector("header button")!
@@ -64,7 +66,7 @@ export function initAtlas() {
     $("chooseWorld").onclick = () => {
       if (!open) return;
       selectWorld(w);
-      loadout.hero = hero;
+      selectHero(roster[hero]);
       if (!S.dev) {
         progress.hero = hero;
         progress.selected = w.id;
@@ -118,7 +120,7 @@ export function initAtlas() {
   dialog.onclose = () => cancelAnimationFrame(frame);
   $("worlds").onclick = () => {
     index = worlds.indexOf(active);
-    hero = loadout.hero;
+    hero = roster.indexOf(selectedHero());
     dialog.showModal();
     show();
   };

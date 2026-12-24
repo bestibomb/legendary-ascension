@@ -1,3 +1,4 @@
+import { size } from "../heroes/registry";
 import { S } from "./../game/state";
 import { cast } from "./legendary";
 import { dt } from "./../game/config";
@@ -66,8 +67,8 @@ export function magic() {
       if (f.next <= 0) {
         for (let e of S.enemies)
           if (inFlame(f, e)) {
-            hit(e, q * 0.53, c);
             e.burn = S.time + 1 + n * 0.21;
+            hit(e, q * 0.53, c, null, false, false, true);
           }
         f.next = 0.15;
       }
@@ -100,7 +101,7 @@ export function magic() {
       if (f.next <= 0) {
         for (let e of S.enemies)
           for (let i = 0; i < f.count; i++)
-            if (ray(f, e, f.a + (i * tau) / f.count, r, 4 + n)) {
+            if (ray(f, e, f.a + (i * tau) / f.count, r, size(4 + n))) {
               hit(e, q * 0.52, c);
               break;
             }
@@ -108,8 +109,9 @@ export function magic() {
       }
       if (f.life <= 0 && evolved(k)) {
         let a = dir(S.p, nearest(S.p, 640) || S.p);
-        field("blast", S.p, 690, c, 0.38, { a });
-        for (let e of S.enemies) if (ray(S.p, e, a, 690, 68)) hit(e, q * 5, c);
+        field("blast", S.p, size(690), c, 0.38, { a });
+        for (let e of S.enemies)
+          if (ray(S.p, e, a, size(690), size(68))) hit(e, q * 5, c);
       }
     }
   }
@@ -119,7 +121,7 @@ export function factor(o: Mover, bullet = false) {
   let v = 1;
   if (!bullet) {
     let n = S.p.mods.frost;
-    if (n && dist2(S.p, o) < (108 + 18 * n) ** 2) v = 0.78 - 0.04 * n;
+    if (n && dist2(S.p, o) < size(108 + 18 * n) ** 2) v = 0.78 - 0.04 * n;
     if ((o.stun ?? 0) > S.time) v = 0;
   }
   if (S.p.mods.chrono)
@@ -134,6 +136,6 @@ export function pulseStep(f: Field, t: number) {
   for (let e of S.enemies)
     if (e.hp > 0 && !f.seen.has(e) && dist2(f, e) < (f.radius + e.r) ** 2) {
       f.seen.add(e);
-      hit(e, f.n, f.c);
+      hit(e, f.n, f.c, null, false, false, true);
     }
 }

@@ -1,7 +1,15 @@
+import {
+  areaBonus,
+  enemySpeed,
+  multiplier,
+  healing,
+} from "../equipment/modifiers";
+import { onHit, killBonus } from "../equipment/runtime";
+import { critical, mods } from "../heroes/registry";
 import { hazard } from "../worlds/environment";
 import { S } from "./../game/state";
 import { dist2, dir } from "./../game/math";
-import { boltCrit } from "./../abilities/balance";
+
 import { tone } from "./../audio/synth";
 import { gate, defeatedBoss } from "./../bosses/campaign";
 import { floatText, burst } from "./../render/effects";
@@ -26,8 +34,12 @@ export function hit(
   col: string = "#fff",
   source: Point | null = null,
   bolt = false,
+  generated = false,
+  aoe = false,
 ) {
   if (e.hp <= 0) return;
+  const base = n;
+  if (!generated) n = (n + (aoe ? areaBonus() : 0)) * multiplier(e, bolt);
   if (e.unit?.skill === "knight" && e.block) n *= 0.57;
   if (e.unit?.skill === "slam") n *= 0.84;
   if (e.type === 4 && e.action === "recover") n *= 1.8;
@@ -38,35 +50,47 @@ export function hit(
     Math.cos(dir(e, source) - e.angle) > Math.cos(1.23)
   )
     n *= 0.25;
-  let crit = Math.random() < (bolt ? boltCrit() : 0.09);
+  let crit = !generated && Math.random() < critical(bolt);
   n = Math.round(
     n *
       (crit ? (bolt && S.p.asc.power ? 3 : 1.85) : 1) *
-      (S.boostUntil > S.time ? 2 : 1),
+      (!generated && S.boostUntil > S.time ? 2 : 1),
   );
   if (crit && S.critAt < S.time) {
-    tone(1430, 410, 0.13, 0.12, "square");
+    if (S.p.hero === "kage") tone(1990, 830, 0.1, 0.13, "sine");
+    else tone(1430, 410, 0.13, 0.12, "square");
     S.critAt = S.time + 0.14;
   }
-  if (S.p.mods.atom)
+  if (!generated && S.p.mods.atom)
     S.charge = Math.min(100, S.charge + 0.48 + 0.12 * S.p.mods.atom);
   if ((e.id ?? -1) >= 5) {
     if (e.ward > S.time) n = Math.round(n * 0.2);
     if (S.time >= e.weakStart && S.time < e.weakEnd) n = Math.round(n * 1.65);
     n = Math.min(n, e.hp - gate(e));
   }
+  if (generated) S.p.gear.damage += Math.min(n, e.hp);
+  S.p.dealt += Math.min(n, e.hp);
   e.hp -= n;
   e.flash = 0.065;
-  floatText(e.x, e.y - e.r, crit ? n + "!" : n, crit ? "#ffde42" : col);
+  floatText(
+    e.x,
+    e.y - e.r,
+    crit ? n + "!" : n,
+    crit ? (S.p.hero === "kage" ? "#edbaff" : "#ffde42") : col,
+  );
   if (S.time >= S.nextHit) {
     tone(150, 45, 0.095, 0.25, "triangle");
     S.nextHit = S.time + 0.04;
   }
+  if (e.hp <= 0) {
+    S.kills++;
+    killBonus();
+  }
+  if (!generated && n > 0) onHit(e, crit, bolt, base);
   if (e.hp > 0) {
     burst(e.x, e.y, e.unit ? e.c : colors[e.type], 3);
     return;
   }
-  S.kills++;
   if (e.unit?.skill === "spore") hazard(1, e, e);
 
   if (e.id == null && S.rings.length < 72)
@@ -80,7 +104,10 @@ export function hit(
       death: e.type,
     });
   award(S.kills % 100 === 0 ? 10 : 0, true);
-  if (S.kills % 9 === 0 && S.p.hp > 0) S.p.hp = Math.min(S.p.max, S.p.hp + 1);
+  if (S.kills % 9 === 0 && S.p.hp > 0 && S.p.hp < S.p.max) {
+    S.p.healAt = S.time;
+    S.p.hp = Math.min(S.p.max, S.p.hp + healing());
+  }
   burst(e.x, e.y, e.unit ? e.c : colors[e.type], e.id != null ? 80 : 9);
   if (e.type === 6 && !e.child) split(e);
   if (e.id != null) defeatedBoss(e);
@@ -102,7 +129,7 @@ export function projectile(e: Enemy, a: number, v: number, r = 6) {
     });
 }
 export function move(e: Mover, a: number, v: number) {
-  v *= e.mult ?? 1;
+  v *= (e.mult ?? 1) * enemySpeed();
   e.x += Math.cos(a) * v * dt;
   e.y += Math.sin(a) * v * dt;
 }
@@ -116,7 +143,7 @@ export function area(
   for (let e of S.enemies)
     if (e.hp > 0 && dist2(e, o) < (r + e.r) ** 2) {
       if (fn) fn(e);
-      hit(e, n, c);
+      hit(e, n, c, null, false, false, true);
     }
 }
 export function cluster() {
@@ -157,8 +184,8 @@ export function shoot(o: Point, n: number, c: string, home = false, bend = 0) {
   let a = dir(o, e) + bend;
   S.shots.push({
     ...o,
-    vx: 580 * Math.cos(a),
-    vy: 580 * Math.sin(a),
+    vx: 580 * mods().projectile * Math.cos(a),
+    vy: 580 * mods().projectile * Math.sin(a),
     life: 1.2,
     c,
     n,

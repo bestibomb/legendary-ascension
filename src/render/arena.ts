@@ -1,3 +1,5 @@
+import { drawHero } from "../heroes/art";
+import { size, hero } from "../heroes/registry";
 import { active as world, loadout } from "../worlds/registry";
 import { landscape, portrait } from "../worlds/art";
 import { climate, storm } from "../worlds/environment";
@@ -15,7 +17,7 @@ import {
 } from "./actors";
 import { S } from "./../game/state";
 import { glow, colors, stamp } from "./sprites";
-import { spectrum, bound } from "./../game/config";
+import { platinum, bound } from "./../game/config";
 import { offset, tau, dir } from "./../game/math";
 import { pixelPoly, line, arc, circle, box, beam } from "./drawing";
 import { bladeCount } from "./../abilities/balance";
@@ -26,14 +28,16 @@ export function celestial(e: Enemy, c: string) {
     final = e.id === 7;
   if (final) {
     let z = e.stage === 4 ? 1.32 : 1;
-    glow(0, 0, 110 * z, spectrum[Math.floor(t * 3) % 8] + "66");
+    glow(0, 0, 110 * z, platinum[1] + "66");
     for (let side of [-1, 1]) {
       S.ctx.save();
       S.ctx.scale(side * z, z);
       for (let i = 0; i < 7; i++) {
         let angle = -0.95 + i * 0.245 + 0.1 * Math.sin(t * 2 + i * 0.4);
         let end = offset({ x: 12, y: -6 }, angle, 95 - i * 5);
-        let shade = spectrum[(i + Math.floor(t * 2)) % 8];
+        const shift = 20 * Math.sin(t * 2 + i * 0.45);
+        const shade = S.ctx.createLinearGradient(10 + shift, 0, 85 + shift, 15);
+        platinum.forEach((v, j) => shade.addColorStop(j / 7, v));
         pixelPoly(
           S.ctx,
           shade,
@@ -55,13 +59,13 @@ export function celestial(e: Enemy, c: string) {
     for (let j = 0; j < 2; j++)
       for (let i = 0; i < 8; i++) {
         let a = (i * tau) / 8 + (j ? 1 : -1) * t * 0.88;
-        arc({ x: 0, y: 0 }, (45 + j * 10) * z, a, a + 0.69, spectrum[i], 2.7);
+        arc({ x: 0, y: 0 }, (45 + j * 10) * z, a, a + 0.69, platinum[i], 2.7);
       }
-    pixelPoly(S.ctx, "#100d32", 0, -43, 32, 0, 0, 43, -32, 0);
+    pixelPoly(S.ctx, "#111317", 0, -43, 32, 0, 0, 43, -32, 0);
     pixelPoly(S.ctx, c, 0, -36, 22, 0, 0, 36, -22, 0);
-    pixelPoly(S.ctx, "#140c37", 0, -28, 17, 0, 0, 28, -17, 0);
+    pixelPoly(S.ctx, "#292d33", 0, -28, 17, 0, 0, 28, -17, 0);
     circle(0, 0, 11, "#ffffff");
-    circle(0, 0, 6, spectrum[Math.floor(t * 5) % 8]);
+    circle(0, 0, 6, platinum[3]);
   } else {
     for (let j = 0; j < 6; j++) {
       let a = t * 0.56 + (j * tau) / 6,
@@ -331,16 +335,16 @@ export function drawMagic(hostile: boolean) {
       t = f.d - f.life;
     if (hostile) {
       let active = t >= f.delay;
-      if (f.owner?.id === 7 && !world.event)
-        c = spectrum[Math.floor(S.time * 3) % 8];
+      if (f.owner.id === 7) c = platinum[5];
       if (k === "clone" && active) {
-        glow(x, y, 48 + 6 * Math.sin(S.time * 6), "#ff3e86bc");
-        circle(x, y, 25, "#ff4979", 2);
+        glow(x, y, 48 + 6 * Math.sin(S.time * 6), c + "bc");
+        circle(x, y, 25, c, 2);
         S.ctx.save();
         S.ctx.translate(x, y);
-        S.ctx.scale(1.9, 1.9);
+        S.ctx.scale(0.47, 0.47);
         S.ctx.globalAlpha = 0.72;
-        stamp(S.ctx, 3);
+        if (f.owner.id === 7) celestial(f.owner, c);
+        else stamp(S.ctx, 3);
         S.ctx.restore();
         continue;
       }
@@ -361,7 +365,7 @@ export function drawMagic(hostile: boolean) {
           stream(
             f,
             a + (tau * i) / f.count,
-            f.owner?.id === 7 && !world.event ? spectrum[(i * 2) % 8] : c,
+            f.owner.id === 7 ? platinum[(i * 2) % 8] : c,
             k === "beam" ? 16 : 56,
           );
       } else if (k === "wave") {
@@ -460,7 +464,7 @@ export function drawMagic(hostile: boolean) {
           f,
           a + (i * tau) / (f.count || 1),
           c,
-          k === "blast" ? 136 : 2 * (f.n + 4),
+          size(k === "blast" ? 136 : 2 * (f.n + 4)),
         );
     } else element(f);
     S.ctx.restore();
@@ -528,8 +532,8 @@ export function arena() {
   for (let e of S.enemies)
     if (visible(e, 76)) {
       let i = e.type,
-        x = Math.round(e.x),
-        y = Math.round(e.y + Math.sin(S.time * 5 + e.phase) * 2);
+        x = e.x,
+        y = e.y + Math.sin(S.time * 5 + e.phase) * 2;
       entityArt(e);
       if (e.unit || (e.id === 7 && world.event)) {
         if (e.action === "aim" || e.action === "forming") {
@@ -620,45 +624,16 @@ export function arena() {
   network();
   drawMagic(true);
   S.bosses.forEach(warning);
-  for (let o of S.orbs)
-    if (visible(o)) {
-      if (fx.trails)
-        line(
-          o.x,
-          o.y,
-          o.x - o.vx * 0.065,
-          o.y - o.vy * 0.065,
-          o.col + "80",
-          o.r,
-        );
-      glow(o.x, o.y, 23, o.col + "b0");
-      circle(o.x, o.y, o.r + 3, "#310522");
-      circle(o.x, o.y, o.r + 1, o.col);
-      circle(o.x, o.y, o.r * 0.58, "#fff1c8");
-    }
   let { x, y } = S.p;
   playerArt();
-  glow(x, y, 58, "#32fff938");
-  circle(x, y + 3, 23, "#29eaff47", 1.5);
+  glow(x, y, 58, hero().accent + "38");
+  circle(x, y + 3, 23, hero().accent + "47", 1.5);
   S.ctx.save();
-  S.ctx.translate(
-    x,
-    y + Math.round(Math.sin(S.time * (S.p.moving ? 18 : 5)) * 2),
-  );
   if (S.p.inv > 0) {
-    circle(0, 0, 27, "#ff92ba", 2);
+    circle(x, y, 27, "#ff92ba", 2);
     S.ctx.globalAlpha = 0.83 + 0.17 * Math.cos(S.time * 29);
   }
-  S.ctx.rotate(tilt());
-  S.ctx.scale(S.p.face * 2.3, 2.3);
-  stamp(S.ctx, 4);
-  if (!S.demo && loadout.hero === 1) {
-    pixelPoly(S.ctx, "#368ebd", 1, -2, 9, -2, 9, 4, 5, 8, 1, 4);
-    line(5, -1, 5, 5, "#fff", 1);
-    line(2, 1, 8, 1, "#fff", 1);
-  } else if (!S.demo && loadout.hero === 2) {
-    pixelPoly(S.ctx, "#df8aff", -3, 0, -13, -4, -9, 1, -15, 3, -7, 4);
-  }
+  drawHero(tilt());
   S.ctx.restore();
   for (let i = 0; i < bladeCount(); i++) {
     let b = bladePos(i);
@@ -672,13 +647,31 @@ export function arena() {
       i >= 10 ? "#aaaaff" : "#3dfff4",
       i >= 10 ? -1 : 1,
     );
-    if (fx.boxes) circle(b.r, 0, 15, "#bfff43", 1);
-    S.ctx.translate(b.r - 78, 0);
+    if (fx.boxes) circle(b.r, 0, size(15), "#bfff43", 1);
+    S.ctx.translate(b.r, 0);
+    S.ctx.scale(size(1), size(1));
+    S.ctx.translate(-78, 0);
     glow(78, 0, 31, "#03ffed88");
     pixelPoly(S.ctx, "#56fff2", 74, -15, 85, -7, 84, 6, 69, 21, 76, 6);
     pixelPoly(S.ctx, "#fff", 81, -9, 84, 5, 71, 18, 79, 5);
     S.ctx.restore();
   }
+  for (let o of S.orbs)
+    if (visible(o)) {
+      if (fx.trails)
+        line(
+          o.x,
+          o.y,
+          o.x - o.vx * 0.065,
+          o.y - o.vy * 0.065,
+          o.col + "80",
+          o.r,
+        );
+      glow(o.x, o.y, 23, o.col + "b0");
+      circle(o.x, o.y, o.r + 3, o.owner.id === 7 ? "#111317" : "#310522");
+      circle(o.x, o.y, o.r + 1, o.col);
+      circle(o.x, o.y, o.r * 0.58, o.owner.id === 7 ? "#ffffff" : "#fff1c8");
+    }
   if (fx.particles && (S.demo || !S.nativeParticles))
     for (let i = 0; i < S.fx.length; i += particleStride()) {
       const f = S.fx[i];

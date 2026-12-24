@@ -1,3 +1,4 @@
+type HeroId = import("./heroes/registry").HeroId;
 type Ctx = CanvasRenderingContext2D;
 type Paint = string | CanvasGradient;
 type Mode =
@@ -23,7 +24,11 @@ type Legend = [string, string, string, string, string, string];
 type Schedule = [number, string, string, number, string[]?];
 type HitCallback = (e: Enemy) => void;
 interface Profile {
+  vault: import("./equipment/loadouts").Vault;
   version: number;
+  heroes: HeroId[];
+  selectedHero: HeroId;
+  heroBest: Partial<Record<HeroId, number>>;
   coins: number;
   abilities: string[];
   evolutions: string[];
@@ -32,10 +37,19 @@ interface Profile {
   wins: number;
   best: number;
 }
-interface Dev extends Pick<Profile, "coins" | "abilities" | "evolutions"> {
+interface Dev extends Pick<
+  Profile,
+  "coins" | "abilities" | "evolutions" | "heroes" | "selectedHero"
+> {
+  vault?: Profile["vault"];
   god: boolean;
+  disablePassives?: boolean;
+  stress?: boolean;
+  benchmark?: boolean;
 }
 interface Demo {
+  hero?: HeroId;
+  moving?: boolean;
   k: string;
   n: number;
   acc: number;
@@ -51,6 +65,24 @@ interface Mover extends Point {
   stun?: number;
 }
 interface Player extends Mover {
+  gear: ReturnType<typeof import("./equipment/runtime").createGear>;
+  hero: HeroId;
+  passives: boolean;
+  aim: number;
+  attacked: number;
+  interval: number;
+  hand: number;
+  hurtAt: number;
+  healAt: number;
+  dealt: number;
+  swing?: {
+    start: number;
+    aim: number;
+    duration: number;
+    seen: Set<Enemy>;
+    rapid: boolean;
+  };
+
   hp: number;
   max: number;
   mods: Record<string, number>;
@@ -98,6 +130,7 @@ interface Enemy extends Mover {
   block?: boolean;
 }
 interface Shot extends Point {
+  relic?: boolean;
   vx: number;
   vy: number;
   life: number;
@@ -105,6 +138,7 @@ interface Shot extends Point {
   home?: boolean;
   target?: Enemy | null;
   bolt?: boolean;
+  kunai?: boolean;
   pierce?: number;
   seen?: Set<Enemy> | null;
   c?: string;

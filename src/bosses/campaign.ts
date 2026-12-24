@@ -1,3 +1,4 @@
+import { reward } from "../equipment/rewards";
 import { active as w } from "../worlds/registry";
 import { encounter } from "../worlds/boss";
 import { status } from "../worlds/environment";
@@ -5,7 +6,7 @@ import {
   gates,
   bound,
   schedule,
-  spectrum,
+  platinum,
   phaseNames,
   dt,
 } from "./../game/config";
@@ -156,7 +157,11 @@ export function arrival(id: number) {
   burst(e.x, e.y, c, 44);
   tone(70, 32, 1.3, 0.33, "sawtooth");
   tune([196, 147, 98], 0.23, "square");
-  announce(name.toUpperCase());
+  announce(
+    id === 7
+      ? '<span class="chrome">' + name.toUpperCase() + "</span>"
+      : name.toUpperCase(),
+  );
 }
 export function defeatedBoss(e: Enemy) {
   if (!S.bosses.includes(e)) return;
@@ -167,6 +172,7 @@ export function defeatedBoss(e: Enemy) {
     e.id === 7,
     e.id,
   );
+  reward(e.id === 7 ? "final" : "boss");
   S.bosses = S.bosses.filter((b) => b !== e);
   S.boss = S.bosses.at(-1) ?? null;
   bars();
@@ -176,6 +182,7 @@ export function defeatedBoss(e: Enemy) {
   S.orbs = S.orbs.filter((o) => o.owner !== e);
   S.shake = 10;
   for (let i = 1; i <= 4; i++) ring(e.x, e.y, 100 * i, e.c, 0.22 * i);
+  if (S.p.hp < S.p.max) S.p.healAt = S.time;
   S.p.hp = Math.min(S.p.max, S.p.hp + 35);
   S.p.xp += need() * (e.id === 6 ? 2 : 1);
   S.p.inv = Math.max(S.p.inv, 2);
@@ -185,16 +192,16 @@ export function defeatedBoss(e: Enemy) {
   tune([392, 494, 587, 784, 988, 1175]);
   if (e.id === 7) {
     S.won = true;
-    spectrum.forEach((c, i) => {
+    platinum.forEach((c, i) => {
       ring(e.x, e.y, 130 + i * 55, c, 0.3 + i * 0.14);
       burst(e.x, e.y, c, 26);
     });
-    announce('<span class="rain">ABSOLUTE VICTORY</span>');
+    announce('<span class="chrome">ABSOLUTE VICTORY</span>');
     if (!S.low && !document.body.classList.contains("dim"))
       $("ui").animate(
         [
-          { boxShadow: "inset 0 0 150px #ff5adb" },
-          { boxShadow: "inset 0 0 90px #6affff" },
+          { boxShadow: "inset 0 0 150px #ffffff" },
+          { boxShadow: "inset 0 0 90px #b8bec6" },
           { boxShadow: "none" },
         ],
         1250,
@@ -228,7 +235,7 @@ export function chief(e: Enemy, a: number, d: number) {
     bars();
     announce(
       id === 7
-        ? '<span class="rain">' +
+        ? '<span class="chrome">' +
             (w.phases[e.stage - 1] ?? phaseNames[e.stage - 1]) +
             "</span>"
         : e.name + " · " + e.stage,
@@ -237,7 +244,13 @@ export function chief(e: Enemy, a: number, d: number) {
       S.fields = S.fields.filter((f) => f.owner !== e);
       S.orbs = S.orbs.filter((o) => o.owner !== e);
       e.ward = e.weakEnd = 0;
-      for (let col of spectrum) burst(e.x, e.y, col, 10);
+      if (id === 7)
+        platinum
+          .slice(0, e.stage)
+          .forEach((col, i) =>
+            ring(e.x, e.y, 160 + i * 95, col, 0.42 + i * 0.17),
+          );
+      for (let col of platinum) burst(e.x, e.y, col, 10);
     }
     tune([110, 220, 440, 880], 0.14, "sawtooth");
     ring(e.x, e.y, 410, c, 0.84);
@@ -364,7 +377,7 @@ export function hazards() {
               vy: 205 * Math.sin(a + j * 0.32),
               life: 3,
               r: 6,
-              col: "#d279ff",
+              col: f.owner.id === 7 ? platinum[5] : "#d279ff",
               n: 16,
             });
           f.nextShot = age + 1.3;

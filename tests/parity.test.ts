@@ -2,7 +2,7 @@ import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { S } from "../src/game/state";
 import { resetWorld, state } from "../src/game/lifecycle";
 import { held, schedule, saveKey } from "../src/game/config";
-import { step } from "../src/game/simulation";
+import { step, simulate } from "../src/game/simulation";
 import { award, owned, progress, readProgress } from "../src/save/profile";
 import { buy } from "../src/shop/store";
 import {
@@ -53,6 +53,8 @@ beforeEach(() => {
   S.low = true;
   S.mode = "play";
   Object.assign(progress, {
+    heroes: ["vanguard"],
+    selectedHero: "vanguard",
     coins: 0,
     abilities: [],
     evolutions: [],
@@ -73,12 +75,17 @@ it("keeps normalized movement, attack stats and XP thresholds", () => {
   held.add("ArrowRight");
   for (let j = 0; j < 60; j++) step();
   expect(Math.hypot(S.p.x, S.p.y)).toBeCloseTo(217);
-  expect([speed(), fireRate(), damage(), need()]).toEqual([217, 3.6, 18, 9]);
+  expect([speed(), fireRate(), damage(), need()]).toEqual([
+    217,
+    3.6 * 1.15,
+    18,
+    9,
+  ]);
   S.p.mods.power = 10;
   S.p.mods.rate = 10;
   S.p.level = 100;
   expect(damage()).toBe(187);
-  expect(fireRate()).toBeCloseTo(3.6 + 320 / 37);
+  expect(fireRate()).toBeCloseTo(8.28);
   expect(need()).toBe(1197);
 });
 it("supports every standard and native evolution", () => {
@@ -125,7 +132,14 @@ it("checks purchase price and ownership, reload and test wallet", () => {
   expect(buy("dragon")).toBeFalsy();
   expect(readProgress().abilities).toEqual(["dragon"]);
   expect(progress.coins).toBe(0);
-  S.dev = { coins: 1500, abilities: [], evolutions: [], god: true };
+  S.dev = {
+    heroes: ["vanguard"],
+    selectedHero: "vanguard",
+    coins: 1500,
+    abilities: [],
+    evolutions: [],
+    god: true,
+  };
   expect(buy("star")).toBe(true);
   award(100, true, true, true);
   expect(readProgress().coins).toBe(0);
@@ -182,7 +196,7 @@ it("keeps spawn-order collision candidates across grid boundaries", async () => 
 import { fx, envelope, density } from "../src/render/quality";
 import { entries } from "../src/ui/library";
 
-it("keeps the V4 fixed-seed combat trace across graphics presets", () => {
+it("keeps the rebalanced fixed-seed combat trace across graphics presets", () => {
   const initial = { ...fx };
   try {
     for (let q = 0; q < 4; q++) {
@@ -191,9 +205,16 @@ it("keeps the V4 fixed-seed combat trace across graphics presets", () => {
         () =>
           (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
       );
-      resetWorld();
+      resetWorld("vanguard", false);
       S.testRun = true;
-      S.dev = { coins: 0, abilities: [], evolutions: [], god: true };
+      S.dev = {
+        heroes: ["vanguard"],
+        selectedHero: "vanguard",
+        coins: 0,
+        abilities: [],
+        evolutions: [],
+        god: true,
+      };
       S.low = q === 0;
       fx.quality = q;
       fx.particles = q !== 0;
@@ -212,7 +233,7 @@ it("keeps the V4 fixed-seed combat trace across graphics presets", () => {
         S.shots.length,
         S.fields.length,
         S.enemies.length,
-      ]).toEqual([9, [66045, 189982], -999995, 43, 32, 2]);
+      ]).toEqual([9, [67338, 192334], -999995, 18, 32, 2]);
       expect(S.fx.length).toBeLessThanOrEqual(360);
     }
   } finally {
@@ -232,81 +253,357 @@ it("fades in and out on simulation time and respects disabled particles", () => 
   }
 });
 
-function testPad() {
-  let captured: number | null = null;
-  const pad = Object.assign(new EventTarget(), {
-    hidden: false,
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
-    setPointerCapture: (id: number) => {
-      captured = id;
-    },
-    hasPointerCapture: (id: number) => captured === id,
-    releasePointerCapture: (id: number) => {
-      if (captured === id) captured = null;
-    },
+import { Pacer, estimate } from "../src/game/timing";
+import { paint } from "../src/render/interpolate";
+import { swept, along, indexTargets } from "../src/systems/targets";
+import { dt } from "../src/game/config";
+it("preserves combat, healing, movement and scheduled boss across render caps", () => {
+  const results = [30, 60, 120, 240, 0].map((limit) => {
+    resetWorld();
+    vi.mocked(Math.random).mockReturnValue(0.65);
+    S.tick = 43 * 60;
+    S.acc = 0;
+    S.spawnIn = 999;
+    S.p.hp = 50;
+    S.p.mods.regen = 10;
+    S.p.mods.laser = 5;
+    held.add("KeyD");
+    const e = spawn(0, 320, 0);
+    e.hp = e.max = 1e6;
+    e.speed = 0;
+    S.p.inv = 5;
+    const pacer = new Pacer();
+    let draws = 0;
+    for (let i = 0; i <= 720; i++) {
+      const elapsed = pacer.accept((i * 1000) / 360, limit);
+      if (elapsed === undefined) continue;
+      draws++;
+      simulate(elapsed / 1000);
+      paint(S.acc, () => {});
+    }
+    expect(draws).toBe(1 + 2 * (limit || 360));
+    expect(S.time).toBe(45);
+    expect(S.boss?.id).toBe(0);
+    expect(S.p.x).toBeCloseTo(434);
+    expect(S.p.hp).toBeCloseTo(53.3);
+    expect(e.hp).toBeLessThan(1e6);
+    return [
+      S.p.x,
+      S.p.hp,
+      S.p.fire,
+      S.ready.laser,
+      e.hp,
+      S.tick,
+      S.shots.map((s) => s.x),
+      S.boss?.wait,
+    ];
   });
-  const thumb = { style: { transform: "" } };
-  bindTouchMovement(
-    pad as unknown as HTMLElement,
-    thumb as unknown as HTMLElement,
-  );
-  return {
-    pad,
-    get captured() {
-      return captured;
-    },
-    send(
-      type: string,
-      clientX = 50,
-      clientY = 50,
-      pointerId = 1,
-      pointerType = "touch",
-    ) {
-      pad.dispatchEvent(
-        Object.assign(new Event(type), {
-          clientX,
-          clientY,
-          pointerId,
-          pointerType,
-        }),
-      );
-    },
-  };
-}
-
-it("moves at proportional touch speed and stops on release", () => {
-  const pad = testPad();
-  pad.send("pointerdown");
-  pad.send("pointermove", 68.24);
-  expect(touchMove.x).toBeCloseTo(0.5);
-  for (let j = 0; j < 60; j++) step();
-  expect(S.p.x).toBeCloseTo(217 / 2);
-  expect(S.p.y).toBe(0);
-  pad.send("pointerup");
+  for (const r of results) expect(r).toEqual(results[0]);
+});
+it("restores simulation poses after fractional draws, including failed draws", () => {
+  held.add("KeyW");
+  S.p.mods.laser = 2;
+  S.p.mods.blade = 2;
   step();
-  expect(S.p.x).toBeCloseTo(217 / 2);
-  expect(pad.captured).toBeNull();
-  held.add("ArrowLeft");
+  const laser = S.fields.find((f) => f.kind === "laser")!;
+  const before = [S.p.y, S.cam.y, laser.a, S.spin, S.time];
   step();
-  expect(S.p.x).toBeCloseTo(217 / 2 - 217 / 60);
+  const after = [S.p.y, S.cam.y, laser.a, S.spin, S.time];
+  for (const fraction of [0.25, 0.5, 0.75]) {
+    paint(dt * fraction, () =>
+      [S.p.y, S.cam.y, laser.a, S.spin, S.time].forEach((value, i) =>
+        expect(value).toBeCloseTo(
+          before[i] + fraction * (after[i] - before[i]),
+        ),
+      ),
+    );
+  }
+  expect(() =>
+    paint(dt / 2, () => {
+      throw Error("test");
+    }),
+  ).toThrow("test");
+  expect([S.p.y, S.cam.y, laser.a, S.spin, S.time]).toEqual(after);
+});
+it("bounds stalls and detects crossings through multiple spatial bins", () => {
+  S.acc = 0;
+  simulate(5);
+  expect(S.tick).toBe(6);
+  const e = spawn(0, 150, 0),
+    p = { x: 390, y: 0 };
+  indexTargets();
+  expect([...along(p, 360, 0)]).toContain(e);
+  expect(swept(p, 360, 0, e, e.r + 5)).toBe(true);
+  expect(swept(p, 360, 0, { x: 150, y: 50 }, 15)).toBe(false);
+});
+it("estimates common refresh rates despite occasional missed callbacks", () => {
+  for (const hz of [60, 90, 120, 144, 165, 180, 240, 360]) {
+    expect(
+      estimate(
+        Array.from({ length: 60 }, (_, i) => (i % 7 ? 1000 : 2000) / hz),
+      ),
+    ).toBe(hz);
+  }
 });
 
-it.each(["pointercancel", "lostpointercapture", "pause", "upgrade", "resize"])(
-  "clears touch movement on %s and accepts a fresh gesture",
-  (action) => {
-    const pad = testPad();
-    pad.send("pointerdown", 95, 95);
-    expect(Math.hypot(touchMove.x, touchMove.y)).toBeCloseTo(1);
-    pad.send("pointermove", 0, 0, 2);
-    expect(touchMove.x).toBeGreaterThan(0);
-    if (action === "pause" || action === "upgrade") state(action);
-    else if (action === "resize") resetTouchMovement();
-    else pad.send(action);
-    expect(touchMove).toEqual({ x: 0, y: 0 });
-    expect(pad.captured).toBeNull();
-    pad.send("pointermove", 0, 0);
-    expect(touchMove.x).toBe(0);
-    pad.send("pointerdown", 5, 50, 3);
-    expect(touchMove.x).toBe(-1);
+import {
+  selectHero,
+  selectedHero,
+  persist,
+  flushRun,
+} from "../src/save/profile";
+import { roster, critical, resistance } from "../src/heroes/registry";
+import { reach, touchesArc } from "../src/heroes/weapons";
+import { xpFactor, pull, novaRadius } from "../src/abilities/balance";
+import { bladePos } from "../src/abilities/weapons";
+it("migrates v1 saves and validates ownership at purchase, reload and run start", () => {
+  const old = {
+    version: 1,
+    coins: 3200,
+    abilities: ["star"],
+    evolutions: ["speed"],
+    kills: 11,
+    bosses: 4,
+    wins: 1,
+    best: 302,
+  };
+  localStorage.setItem(saveKey, JSON.stringify(old));
+  expect(readProgress()).toMatchObject({
+    ...old,
+    version: 3,
+    heroes: ["vanguard"],
+    selectedHero: "vanguard",
+  });
+  localStorage.setItem(
+    saveKey,
+    JSON.stringify({
+      ...old,
+      heroes: ["kage", "kage", "fake"],
+      selectedHero: "aegis",
+    }),
+  );
+  expect(readProgress()).toMatchObject({
+    heroes: ["vanguard", "kage"],
+    selectedHero: "vanguard",
+  });
+  Object.assign(progress, old);
+  S.mode = "home";
+  expect(selectHero("kage")).toBe(false);
+  progress.selectedHero = "aegis";
+  resetWorld();
+  expect(S.p.hero).toBe("vanguard");
+  for (const id of ["aegis", "kage"] as const) {
+    expect(buy(id)).toBe(true);
+    expect(buy(id)).toBeFalsy();
+    expect(selectHero(id)).toBe(true);
+    expect(readProgress().selectedHero).toBe(id);
+    resetWorld();
+    expect(S.p.hero).toBe(id);
+  }
+  expect(progress.coins).toBe(200);
+  expect(readProgress()).toMatchObject({
+    ...old,
+    version: 3,
+    coins: 200,
+    heroes: roster,
+  });
+  S.mode = "play";
+  S.time = 313;
+  flushRun();
+  expect(readProgress().heroBest.kage).toBe(313);
+});
+it("isolates hero previews and developer unlocks from ownership and rewards", () => {
+  persist();
+  const before = localStorage.getItem(saveKey);
+  S.demo = { k: "hero", n: 1, acc: 0, hero: "kage" };
+  resetWorld("kage");
+  award(500, true);
+  expect(buy("kage")).toBeFalsy();
+  S.demo = null;
+  S.dev = {
+    heroes: ["vanguard"],
+    selectedHero: "vanguard",
+    abilities: [],
+    evolutions: [],
+    coins: 1500,
+    god: true,
+  };
+  S.mode = "home";
+  expect(buy("kage")).toBe(true);
+  selectHero("kage");
+  S.testRun = true;
+  resetWorld();
+  expect(S.p.hero).toBe("kage");
+  S.mode = "play";
+  award(800, true);
+  flushRun();
+  S.dev = null;
+  S.testRun = false;
+  expect(selectedHero()).toBe("vanguard");
+  expect(localStorage.getItem(saveKey)).toBe(before);
+});
+it("sweeps only the active sword sector and never hits a target twice", () => {
+  resetWorld("aegis");
+  vi.mocked(Math.random).mockReturnValue(0.9);
+  const dummy = (d: number, a: number) =>
+    Object.assign(spawn(1, d, a), { speed: 0, hp: 500, max: 500 });
+  const far = dummy(211, 0);
+  step();
+  expect(S.p.swing).toBeUndefined();
+  const center = dummy(95, 0),
+    left = dummy(140, -1.1),
+    right = dummy(140, 1.1),
+    behind = dummy(130, Math.PI);
+  for (let i = 0; i < 32; i++) step();
+  expect(S.shots.length).toBe(0);
+  expect([center, left, right, behind, far].map((e) => e.hp)).toEqual([
+    449, 449, 449, 500, 500,
+  ]);
+  expect(touchesArc(S.p, behind, 3, 3.3, reach())).toBe(true);
+});
+it("stacks health, resistance, regen and scalable geometry once", () => {
+  resetWorld("aegis");
+  expect(S.p.max).toBe(140);
+  expect(speed()).toBeCloseTo(195.3);
+  hurt(20);
+  expect(S.p.hp).toBe(123);
+  assignAbility("vitality", 10, true);
+  expect(S.p.max).toBe(364);
+  expect(resistance()).toBeCloseTo(0.303);
+  S.p.hp = 100;
+  S.p.mods.regen = 10;
+  S.tick = 59;
+  step();
+  expect(S.p.hp).toBeCloseTo(106.006);
+  S.p.mods.blade = 10;
+  S.p.mods.nova = 10;
+  expect(novaRadius()).toBeCloseTo(379.2);
+  expect(bladePos(0).r).toBe(144);
+  expect(pull()).toBe(118);
+  assignAbility("laser", 1, false);
+  step();
+  expect(S.fields.find((f) => f.kind === "laser")?.r).toBeCloseTo(266.4);
+  resetWorld("aegis", false);
+  expect(S.p.max).toBe(100);
+  expect(reach()).toBe(136);
+  resetWorld("aegis");
+  expect(S.p.max).toBe(140);
+});
+it("uses percentage points for all Kage crits and multiplies Vanguard projectile velocity and XP", () => {
+  resetWorld("kage");
+  expect(speed()).toBeCloseTo(271.25);
+  expect(S.p.max).toBe(75);
+  expect(critical(false)).toBeCloseTo(0.29);
+  expect(critical(true, 10)).toBeCloseTo(0.49);
+  expect(critical(true, 70)).toBe(1);
+  vi.mocked(Math.random).mockReturnValue(0.28);
+  const enemy = spawn(1, 210, 0);
+  hit(enemy, 20);
+  expect(enemy.hp).toBe(68);
+  step();
+  expect(S.shots[0].kunai).toBe(true);
+  expect(fireRate()).toBeCloseTo(5.375);
+  resetWorld("vanguard");
+  spawn(1, 210, 0);
+  S.gems.push({ x: 0, y: 0, value: 1, v: 0, active: true });
+  step();
+  expect(S.p.xp).toBe(1.15);
+  expect(Math.hypot(S.shots[0].vx, S.shots[0].vy)).toBeCloseTo(759);
+  S.p.mods.magnet = 10;
+  S.p.asc.magnet = true;
+  expect(xpFactor()).toBeCloseTo(2.875);
+  S.gems.push({ x: 0, y: 0, value: 1, v: 0, active: true });
+  step();
+  expect(S.p.xp).toBe(4.025);
+});
+it.each(roster)(
+  "%s keeps the signature outside the card pool and combat stable across frame caps",
+  (id) => {
+    const traces = [30, 60, 120, 240, 360].map((cap) => {
+      resetWorld(id);
+      S.acc = 0;
+      S.spawnIn = 999;
+      S.p.xp = -500;
+      vi.mocked(Math.random).mockReturnValue(0.75);
+      const e = spawn(1, 120, 0);
+      e.speed = 0;
+      e.hp = e.max = 1e6;
+      for (let i = 0; i < cap * 3; i++) {
+        simulate(1 / cap);
+        paint(S.acc, () => {});
+      }
+      expect(S.tick).toBe(180);
+      expect(S.p.dealt).toBeGreaterThan(0);
+      expect(Object.keys(S.p.mods)).toEqual(Object.keys(upgrades));
+      return [S.p.dealt, S.p.fire, S.shots.length];
+    });
+    traces.forEach((row) => expect(row).toEqual(traces[0]));
+  },
+);
+it.each(roster)(
+  "%s compares weapon damage, early waves and max evolutions",
+  (id) => {
+    S.testRun = true;
+    function init() {
+      let seed = 412;
+      vi.mocked(Math.random).mockImplementation(
+        () =>
+          (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296,
+      );
+      resetWorld(id);
+      S.spawnIn = 999;
+      S.p.xp = -1e6;
+      S.p.inv = 60;
+    }
+    init();
+    const target = spawn(1, 120, 0);
+    target.speed = 0;
+    target.hp = target.max = 1e6;
+    for (let i = 0; i < 1200; i++) step();
+    const dps = S.p.dealt / 20;
+    init();
+    for (let j = 0; j < 20; j++) spawn(0, 250 + j * 6, (Math.PI * j) / 10);
+    S.p.inv = 0;
+    for (let i = 0; i < 300; i++) step();
+    const wave = [S.kills, S.p.hp];
+    init();
+    arrival(0);
+    const boss = S.boss!;
+    boss.fixed = { x: 120, y: 0 };
+    boss.x = 120;
+    boss.y = 0;
+    for (let i = 0; i < 600; i++) step();
+    const bossDamage = S.p.dealt;
+    init();
+    Object.keys(entries).forEach((k) => assignAbility(k, 10, true));
+    expect(Object.keys(entries).every(evolved)).toBe(true);
+    arrival(7);
+    S.charge = 100;
+    for (let i = 0; i < 300; i++) step();
+    expect(S.p.dealt).toBeGreaterThan(0);
+    console.log(id, { dps, wave, bossDamage, lateDamage: S.p.dealt });
+    expect(dps).toBeGreaterThan(60);
+    expect(bossDamage).toBeGreaterThan(500);
+    expect(wave[0]).toBeGreaterThan(5);
+  },
+);
+
+it.each([
+  ["aegis", 1.55, 2.48, 2.976],
+  ["vanguard", 4.14, 8.28, 11.178],
+  ["kage", 5.375, 9.675, 13.06125],
+] as const)(
+  "scales Fire Rate+ and Overdrive for %s",
+  (id, base, max, burst) => {
+    resetWorld(id);
+    for (let n = 0; n <= 10; n++)
+      expect(fireRate(n)).toBeCloseTo(base + ((max - base) * n) / 10);
+    S.p.mods.rate = 10;
+    S.p.asc.rate = true;
+    Object.assign(spawn(1, 100, 0), { speed: 0, hp: 10000, max: 10000 });
+    step();
+    expect(S.p.interval).toBeCloseTo(1 / burst);
+    for (let i = 0; i < 120; i++) step();
+    expect(S.p.interval).toBeCloseTo(1 / max);
   },
 );

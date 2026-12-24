@@ -1,6 +1,8 @@
-import { loadout } from "../worlds/registry";
+import { maximum, size } from "../heroes/registry";
+import { paint } from "../render/interpolate";
 import { S } from "./../game/state";
 import {
+  upgrades,
   evolved,
   forms,
   legends,
@@ -9,7 +11,7 @@ import {
 } from "./../abilities/catalog";
 import { clamp, rand, dir } from "./../game/math";
 import { power, damage } from "./../abilities/balance";
-import { prices, dt, held } from "./../game/config";
+import { dt, held } from "./../game/config";
 import { resetWorld } from "./../game/lifecycle";
 import { entries } from "./../ui/library";
 import { $ } from "./../ui/dom";
@@ -26,10 +28,7 @@ export function assignAbility(k: string, n: number, asc: boolean) {
   S.p.suppressed[k] = !!legends[k] && n === 10 && !asc;
   if (eligible(k)) S.p.waiting[k] = S.p.level;
   if (k === "vitality") {
-    S.p.max =
-      (!S.demo && loadout.hero === 1 ? 132 : 100) +
-      n * 10 +
-      (S.p.asc[k] ? 60 : 0);
+    S.p.max = maximum();
     S.p.hp = clamp(S.p.hp + S.p.max - prev, 1, S.p.max);
     S.p.shield = 0;
   }
@@ -60,18 +59,32 @@ export function demoDamage(k: string, n: number) {
       " per impulso a terra",
     ghost: round(q * 0.58) + " danni per colpo",
     laser:
-      round(q * 0.52) + " danni per impulso · larghezza " + (8 + n * 2) + " px",
+      round(q * 0.52) +
+      " danni per impulso · larghezza " +
+      size(8 + n * 2).toFixed(1) +
+      " px",
     star: round(q * 0.77) + " danni per colpo",
-    blade: evolved(k) ? "17 lame · 88 danni · anelli a 120 e 182 px" : "",
-    rate: damage() + " danni base per proiettile",
+    blade: evolved(k)
+      ? "17 lame · 88 danni · anelli a " +
+        size(120) +
+        " e " +
+        size(182).toFixed(1) +
+        " px"
+      : "",
+    rate: damage() + " danni base per attacco",
     nova: evolved(k) ? "Due onde extra da 80 danni e un’esplosione da 330" : "",
     regen: evolved(k) ? "3,3% HP/s · impulso del 12% ogni 11 s" : "",
-    vitality: evolved(k) ? "260 HP · 18% resistenza · 40 punti scudo" : "",
+    vitality: evolved(k)
+      ? S.p.max + " HP · 18% resistenza aggiuntiva · 40 punti scudo"
+      : "",
   };
   return extra[k] || "";
 }
 export function preview(k: string, n: number, asc: boolean) {
-  if (S.mode !== "home" || !Object.hasOwn(prices, k)) return;
+  if (S.mode !== "home" || !Object.hasOwn(entries, k)) return;
+  $("preview").classList.remove("heroDemo");
+  $("heroPractice").hidden = true;
+  $("demoLevels").hidden = $("demoFinal").hidden = false;
   S.demo = { k, n, acc: 0 };
   resetWorld();
   assignAbility(k, n, asc);
@@ -83,11 +96,16 @@ export function preview(k: string, n: number, asc: boolean) {
     : 1e6;
   for (let j = 0; j < 20; j++) practiceEnemy(j);
   let [desc, head, row, final] = entries[k];
+  $("demoName").classList.toggle("evoTint", evolved(k));
   $("demoName").textContent = nameOf(k);
   $("demoDesc").textContent = [desc, demoDamage(k, n)]
     .filter(Boolean)
     .join(" · ");
-  $("demoEvo").textContent = (legends[k]?.[2] || forms[k][0]) + " · " + final;
+  $("demoEvo").textContent =
+    (evolved(k) ? "LEGENDARY · " + upgrades[k][0] + " → " : "") +
+    (legends[k]?.[2] || forms[k][0]) +
+    " · " +
+    final;
   const values = row(n);
   if (n === 10 && !evolved(k)) {
     const base: Record<string, [number, number]> = {
@@ -122,9 +140,7 @@ export function preview(k: string, n: number, asc: boolean) {
   $("demoLevels").innerHTML = Array.from(
     { length: 10 },
     (_, i) =>
-      '<button style="--h:' +
-      i * 33 +
-      '" class="' +
+      '<button class="' +
       (i < n ? "filled " : "") +
       (i === n - 1 ? "current" : "") +
       '">' +
@@ -145,6 +161,29 @@ export function practiceFrame(elapsed: number) {
   S.demo!.acc += elapsed;
   while (S.demo!.acc >= dt) {
     S.demo!.acc -= dt;
+    if (S.demo!.hero) {
+      const t = S.time;
+      held.clear();
+      const phase = S.tick % 360;
+      if (phase >= 150 && phase < 270)
+        held.add(phase < 180 || phase >= 240 ? "KeyD" : "KeyA");
+      const count = 3;
+      while (S.enemies.length < count) {
+        const e = spawn(0, 130, 0);
+        e.speed = 0;
+        e.hp = e.max = 150;
+      }
+      S.enemies.forEach((e, i) => {
+        const a =
+          (i - 1) * 0.65 + (S.demo!.moving ? Math.sin(t * 1.65) * 1.6 : 0);
+        const d = i === 1 ? 116 : 130;
+        e.x = Math.cos(a) * d;
+        e.y = Math.sin(a) * d;
+      });
+      step();
+      S.gems.length = 0;
+      continue;
+    }
     if (k === "speed") {
       held.clear();
       held.add(["KeyD", "KeyS", "KeyA", "KeyW"][Math.floor(S.tick / 42) % 4]);
@@ -176,8 +215,21 @@ export function practiceFrame(elapsed: number) {
         frost: 0.72,
       } as Record<string, number>
     )[k] ?? 0.87;
+  if (S.demo!.hero) {
+    S.scale = 1.55;
+    const stats =
+      "Danni " +
+      S.p.dealt +
+      " · DPS " +
+      (S.time >= 1 ? (S.p.dealt / S.time).toFixed(1) : "…") +
+      " · " +
+      S.time.toFixed(1) +
+      " s";
+    if ($("demoStats").textContent !== stats)
+      $("demoStats").textContent = stats;
+  }
   try {
-    arena();
+    paint(S.demo!.acc, arena);
     S.ctx.fillStyle = "#78ffab";
     S.ctx.font = "bold 22px Consolas";
     S.ctx.fillText("HP " + Math.ceil(S.p.hp) + " / " + S.p.max, 20, 35);

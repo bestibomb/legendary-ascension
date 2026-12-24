@@ -1,3 +1,4 @@
+import { maximum, critical, size, rateBonus } from "../heroes/registry";
 import { paths } from "../ui/dom";
 import { slow, power, dragonScale, tier } from "./balance";
 import { fireRate, speed, healAmount, damage } from "./balance";
@@ -26,22 +27,29 @@ export const upgrades: Record<string, Upgrade> = {
     "Fire Rate+",
     "#ffbc66",
     10,
-    "Fire automatic bolts more frequently.",
-    (n) => fireRate().toFixed(2) + " → " + fireRate(n).toFixed(2) + " shots/s",
+    "Attack faster with your signature weapon.",
+    (n) =>
+      "+" +
+      rateBonus().level * n +
+      "% total | " +
+      fireRate().toFixed(2) +
+      " → " +
+      fireRate(n).toFixed(2) +
+      " attacks/s",
   ],
   speed: [
     "Move Speed+",
     "#be92ff",
     10,
     "Move faster to dodge incoming attacks.",
-    (n) => speed() + " → " + (217 + 15 * n) + " px/s",
+    (n) => +speed().toFixed(2) + " → " + +speed(n).toFixed(2) + " px/s",
   ],
   nova: [
     "Area Nova",
     "#fa70ca",
     10,
     "Blast everything around you with faster pulses at higher levels.",
-    (n) => 24 + n * 14 + " damage · " + (126 + 19 * n) + " px",
+    (n) => 24 + n * 14 + " damage · " + Math.round(size(126 + 19 * n)) + " px",
   ],
   heal: [
     "Heal",
@@ -68,15 +76,20 @@ export const upgrades: Record<string, Upgrade> = {
     "Bolt Damage+",
     "#e5e9ff",
     10,
-    "Each level grants +7 bolt damage and +2 percentage points of critical chance.",
-    (n) => damage() + 7 + " damage · " + (9 + 2 * n) + "% crit",
+    "Each level grants +7 weapon damage and +2 percentage points of critical chance.",
+    (n) =>
+      damage() +
+      7 +
+      " damage · " +
+      Math.round(critical(true, n) * 100) +
+      "% crit",
   ],
   vitality: [
     "HP Boost",
     "#ff7569",
     10,
-    "Increase maximum health and restore 10 HP.",
-    (n) => S.p.max + " → " + (100 + 10 * n) + " max HP",
+    "Increase maximum health and heal by the increase.",
+    (n) => S.p.max + " → " + maximum(n) + " max HP",
   ],
 };
 export const legends: Record<string, Legend> =
@@ -120,7 +133,7 @@ export const evolved = (k: string) =>
   !!S.p.asc[k] || (!!legends[k] && S.p.mods[k] === 10 && !S.p.suppressed[k]);
 export const eligible = (k: string) =>
   owned(k) && !!forms[k] && S.p.mods[k] === 10 && !S.p.asc[k];
-export const palette = ["#e5e9ff", "#48afff", "#dc79ff", "#e7ebf1"];
+export const palette = ["#e5e9ff", "#48afff", "#dc79ff", "#d9dde2"];
 export const colorOf = (k: string) => palette[rank(k)];
 export const nameOf = (k: string) =>
   evolved(k) ? forms[k]?.[0] || legends[k][2] : upgrades[k][0];
@@ -137,18 +150,21 @@ for (let [k, [name, c, evo, desc, final, path]] of Object.entries(legends)) {
       n === 10
         ? evo + " · " + final
         : k === "chrono"
-          ? Math.round(slow(n) * 100) + "% slow · " + (150 + n * 24) + " px"
+          ? Math.round(slow(n) * 100) +
+            "% slow · " +
+            Math.round(size(150 + n * 24)) +
+            " px"
           : power(n) +
             " power · " +
             {
-              hole: 126 + 16 * n + " px pull",
-              dragon: Math.round(100 * dragonScale(n)) + "% reach",
+              hole: Math.round(size(126 + 16 * n)) + " px pull",
+              dragon: Math.round(size(100 * dragonScale(n))) + "% reach",
               thunder: tier(n) + 1 + (n < 3 ? " strike" : " strikes"),
               meteor: tier(n) + 2 + " meteors",
               ghost: tier(n) + 1 + (n < 3 ? " ally" : " allies"),
               laser: tier(n) + 1 + (n < 3 ? " beam" : " beams"),
-              frost: 108 + n * 18 + " px aura",
-              atom: 170 + n * 21 + " px blast",
+              frost: Math.round(size(108 + n * 18)) + " px aura",
+              atom: Math.round(size(170 + n * 21)) + " px blast",
               star: tier(n) + 2 + " stars",
             }[k],
   ];

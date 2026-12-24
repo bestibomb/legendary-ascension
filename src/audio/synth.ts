@@ -1,3 +1,6 @@
+export function pickup() {
+  tone(960, 1580, 0.11, 0.14);
+}
 import { S } from "./../game/state";
 import { engineAudio } from "./context";
 import { $, icon } from "./../ui/dom";

@@ -1,3 +1,6 @@
+import { size as geo } from "../heroes/registry";
+import { model } from "../heroes/art";
+import { detail, trailDetail } from "./quality";
 import { S } from "../game/state";
 import { evolved } from "../abilities/catalog";
 import { tier, dragonScale } from "../abilities/balance";
@@ -17,7 +20,7 @@ export function orbital(
   length = 0.65,
 ) {
   if (!fx.trails) return;
-  const steps = 2 + fx.quality * 2,
+  const steps = 2 + trailDetail * 2,
     g = S.ctx;
   g.save();
   for (let j = 0; j < steps; j++) {
@@ -67,7 +70,7 @@ export function serpent(n: number, j: number) {
       x + Math.cos(b) * r * 0.35,
       y + Math.sin(b) * r * 0.35,
       r * 0.55,
-      gold,
+      evolved("dragon") && i % 4 === 0 ? "#f1f3f5" : gold,
     );
     if (n >= 3 && i % 3 === 0)
       line(
@@ -128,7 +131,7 @@ function breath(f: Field) {
     g.stroke();
   }
   g.clip();
-  for (let j = 0; j < 4 + fx.quality + tier(f.n); j++) {
+  for (let j = 0; j < 4 + detail + tier(f.n); j++) {
     g.beginPath();
     const end = 0.79 + 0.2 * Math.sin(t * 9 + j * 11);
     for (let side of [-1, 1])
@@ -166,7 +169,7 @@ export function meteor(f: Field, left: number) {
   g.translate(f.x + Math.cos(-2) * d, f.y + Math.sin(-2) * d);
   g.rotate(-2);
   if (fx.trails)
-    for (let i = 0; i <= 2 + fx.quality; i++) {
+    for (let i = 0; i <= 2 + trailDetail; i++) {
       const a = t * 14 + i * 78;
       g.beginPath();
       g.moveTo(0, -size);
@@ -221,7 +224,10 @@ export function singularity(f: Field) {
     const a = t * (1.9 + i * 0.21) + i * 2.4;
     g.beginPath();
     g.arc(0, 0, core * (1.37 + 0.24 * i), a, a + 4);
-    g.strokeStyle = ["#9e42ff", "#ff8cd8", "#fff4ff"][i % 3];
+    g.strokeStyle =
+      evolved("hole") && i % 2
+        ? "#d9dde2"
+        : ["#9e42ff", "#ff8cd8", "#fff4ff"][i % 3];
     g.lineWidth = (8 - i * 0.8) * z + 0.1;
     g.stroke();
   }
@@ -232,8 +238,15 @@ export function weather() {
     m = p.mods,
     t = S.time,
     g = S.ctx;
+  for (const [i, key] of Object.keys(m).entries()) {
+    if (!m[key] || !evolved(key)) continue;
+    const angle = t * 1.35 + i * 2.4;
+    const point = offset(p, angle, 32 + (i % 4) * 3);
+    arc(p, 32 + (i % 4) * 3, angle - 0.34, angle, "#b8bec6a0", 1.5);
+    sparkle(point.x, point.y, 3 + Math.sin(angle * 3), "#ffffff");
+  }
   if (m.frost) {
-    const r = 108 + 18 * m.frost;
+    const r = geo(108 + 18 * m.frost);
     circle(p.x, p.y, r, "#76daff70", 2);
     for (let i = 0; i < 2 + tier(m.frost); i++)
       arc(p, r - i * 3, t + i * 2, t + i * 2 + 1, "#76daff55", 1.5);
@@ -244,7 +257,7 @@ export function weather() {
         y = p.y + d * Math.sin(a);
       if (i % 5)
         line(x, y, x - Math.sin(a) * 5, y + Math.cos(a) * 5, "#aaf4ff9d", 1.5);
-      else sparkle(x, y, 5, "#ddffff");
+      else sparkle(x, y, 5, evolved("frost") ? "#ffffff" : "#ddffff");
     }
   }
   if (m.atom) {
@@ -263,10 +276,15 @@ export function weather() {
       const a = t * 2 + (j * tau) / count,
         o = offset(p, a, r),
         b = offset(p, a + tau / count, r);
-      if (evolved("star")) line(o.x, o.y, b.x, b.y, "#ffbaff84", 1.6);
-      orbital(p, a, r, "#ff8ade");
-      glow(o.x, o.y, 24, "#ff73e5ce");
-      sparkle(o.x, o.y, 14 + 2 * Math.sin(t * 6 + j), "#fff9a6");
+      if (evolved("star")) line(o.x, o.y, b.x, b.y, "#d9dde284", 1.6);
+      orbital(p, a, r, evolved("star") ? "#d9dde2" : "#ff8ade");
+      glow(o.x, o.y, 24, evolved("star") ? "#f1f3f5ce" : "#ff73e5ce");
+      sparkle(
+        o.x,
+        o.y,
+        14 + 2 * Math.sin(t * 6 + j),
+        evolved("star") ? "#ffffff" : "#fff9a6",
+      );
       if (m.star >= 5) circle(o.x, o.y, 7, "#fff", 1);
     }
   }
@@ -312,8 +330,8 @@ export function element(f: Field) {
       circle(0, 0, r, c + "25");
       g.globalAlpha *= fx.trails ? life * 0.46 : 0;
     }
-    g.scale(1.7, 1.7);
-    stamp(g, 4);
+    g.scale(0.65, 0.65);
+    model(g, S.p.hero, t, { moving: true });
     g.restore();
   }
   if (k === "ice" && fx.particles && life < 0.18) {
@@ -335,7 +353,7 @@ export function element(f: Field) {
     circle(x, y, r, c, 2);
     const turns = evolved("chrono") ? age * 0.09 : age * 0.7;
     for (let i = 0; i < 60; i++) {
-      if (i % 5 && (!fx.quality || f.n < 3)) continue;
+      if (i % 5 && (!detail || f.n < 3)) continue;
       const b = (i * tau) / 60 + turns * 0.12,
         o = offset(f, b, r),
         v = offset(f, b, r - (i % 5 ? 5 : 17));

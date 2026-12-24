@@ -1,9 +1,16 @@
+import { evolved } from "../abilities/catalog";
+import { shaderDetail as detail } from "./quality";
 import Phaser from "phaser";
 import fragShader from "./lens.frag?raw";
 import { S } from "../game/state";
 import { fx, envelope } from "./quality";
 export class Lens extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
   field?: Field;
+  private time = 0;
+  private x = 0;
+  private y = 0;
+  private life = 0;
+  private cam = { x: 0, y: 0 };
   constructor(game: Phaser.Game) {
     super({ game, fragShader });
   }
@@ -13,8 +20,8 @@ export class Lens extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
     this.set2f("viewport", S.W, S.H);
     this.set4f(
       "lens",
-      (f.x - S.cam.x) * S.scale + S.W / 2,
-      (f.y - S.cam.y) * S.scale + S.H / 2,
+      (this.x - this.cam.x) * S.scale + S.W / 2,
+      (this.y - this.cam.y) * S.scale + S.H / 2,
       f.r * S.scale,
       f.kind === "lava" || f.kind === "eruption"
         ? 3
@@ -24,12 +31,15 @@ export class Lens extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
             ? 1
             : 2,
     );
-    this.set1f("time", S.time);
-    this.set1f("detail", fx.quality * 0.65 * envelope(f.d - f.life, f.life));
+    this.set1f("chrome", evolved(f.kind) ? 1 : 0);
+    this.set1f("time", this.time);
+    this.set1f("detail", detail * 0.65 * envelope(f.d - this.life, this.life));
   }
   apply(plane: Phaser.GameObjects.Image) {
+    this.time = S.time;
+    Object.assign(this.cam, S.cam);
     this.field =
-      S.mode !== "home" && fx.shaders && fx.quality && !fx.boxes
+      S.mode !== "home" && fx.shaders && detail && !fx.boxes
         ? (S.fields.find((f) => f.kind === "hole") ??
           S.fields.find(
             (f) =>
@@ -41,7 +51,11 @@ export class Lens extends Phaser.Renderer.WebGL.Pipelines.SinglePipeline {
             ? S.fields.find((f) => f.kind === "chrono" || f.kind === "dragon")
             : undefined))
         : undefined;
-    if (this.field) plane.setPipeline(this);
-    else if (plane.pipeline === this) plane.resetPipeline();
+    if (this.field) {
+      this.x = this.field.x;
+      this.y = this.field.y;
+      this.life = this.field.life;
+      plane.setPipeline(this);
+    } else if (plane.pipeline === this) plane.resetPipeline();
   }
 }
