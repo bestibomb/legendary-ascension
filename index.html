@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Void Rush · Phaser Edition</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/styles/game.css" />
   </head>
   <body>
@@ -44,18 +45,20 @@
           role="img"
           aria-label="Void Rush"
         ></canvas>
-        <p>Survive the swarm. Collect gems to level up.</p>
+        <p id="route"></p>
         <button class="action" id="play">
           <span data-icon="play"></span>PLAY <small>ENTER</small>
         </button>
         <nav id="homeNav">
-          <button id="catalog"></button><button id="shop"></button>
+          <button id="worlds">WORLDS</button><button id="catalog"></button
+          ><button id="shop"></button>
         </nav>
         <div class="controls">
           <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>or</span
           ><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd><span>Move</span
           ><i></i><span data-icon="aim"></span>Auto-fire
         </div>
+        <div class="touch-help">Drag the joystick to move · Auto-fire</div>
       </main>
       <section id="hud" hidden>
         <div id="stats" class="mono">
@@ -81,6 +84,9 @@
         </div>
         <div id="notice"></div>
       </section>
+      <div id="touchMove" aria-hidden="true" hidden>
+        <div id="touchThumb"></div>
+      </div>
       <section class="veil" id="modal" hidden>
         <div class="panel">
           <div class="tag" id="label"></div>

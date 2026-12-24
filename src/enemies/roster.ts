@@ -1,3 +1,4 @@
+import { mix } from "../worlds/units";
 import { clamp, rand, tau, dir, offset } from "./../game/math";
 import { S } from "./../game/state";
 import { bound, dt } from "./../game/config";
@@ -71,7 +72,7 @@ export function wave() {
       ? 2 + Math.floor(rand(0, 2)) + Math.min(4, Math.floor(S.time / 32))
       : 1;
   for (let i = 0; i < count && S.enemies.length < 260; i++)
-    spawn(type, rand(395, 550), a + i * 0.15);
+    if (!mix(a + i * 0.15)) spawn(type, rand(395, 550), a + i * 0.15);
   if (
     S.time > 600 &&
     Math.random() < lateScale() * 0.69 &&

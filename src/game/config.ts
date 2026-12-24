@@ -1,7 +1,10 @@
 import settings from "../config/balance.json";
 export const held: Set<string> = new Set(),
-  dt = 1 / 60,
-  bound = 1900;
+  dt = 1 / 60;
+export let bound = 1900;
+export function setArenaBound(radius: number) {
+  bound = radius;
+}
 export const rarity = ["Common", "Rare", "Epic", "Legendary"],
   weights = settings.weights;
 export const spectrum = settings.spectrum as string[];

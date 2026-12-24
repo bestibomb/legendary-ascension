@@ -1,3 +1,4 @@
+import { loadout } from "../worlds/registry";
 import { S } from "../game/state";
 import {
   fx,
@@ -19,6 +20,7 @@ export function initGraphics() {
   panel.id = "graphics";
   panel.innerHTML = `<header><h2>Grafica</h2><button aria-label="Chiudi">✕</button></header>
  <main><label>Qualità effetti<select>${options}</select></label>
+ <label>Limite FPS<select id="fpsLimit"><option>30</option><option>60</option><option>120</option><option>240</option></select></label>
  <label>Vibrazione <output></output><input type="range" min="0" max="100" step="5"></label>
  <label>Riduci lampi<input type="checkbox"></label>
  <small></small></main>`;
@@ -26,10 +28,12 @@ export function initGraphics() {
   const select = panel.querySelector("select")!,
     [shake, dim] = panel.querySelectorAll("input"),
     output = panel.querySelector("output")!;
+  const fps = panel.querySelectorAll("select")[1];
   let resume = false;
   loadQuality();
   $("effects").title = "Grafica ed effetti";
   $("effects").onclick = () => {
+    fps.value = String(fx.fps);
     resume = S.mode === "play";
     if (resume) pause();
     select.value = String(fx.quality);
@@ -44,6 +48,7 @@ export function initGraphics() {
     panel.showModal();
   };
   panel.oninput = () => {
+    fx.fps = +fps.value;
     fx.quality = +select.value;
     fx.shake = +shake.value / 100;
     fx.dim = dim.checked;
@@ -120,8 +125,8 @@ export function initLab(run: (action: () => void) => void, clear: () => void) {
       S.p.waiting = {};
       S.p.suppressed = {};
       S.p.until = S.p.shield = 0;
-      S.p.max = 100;
-      S.p.hp = Math.min(100, S.p.hp);
+      S.p.max = loadout.hero === 1 ? 132 : 100;
+      S.p.hp = Math.min(S.p.max, S.p.hp);
     });
   $("ignite").onclick = () => {
     $("devMax").click();

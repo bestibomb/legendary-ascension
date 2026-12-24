@@ -1,3 +1,4 @@
+import { loadout } from "../worlds/registry";
 import { S } from "./../game/state";
 import {
   evolved,
@@ -25,7 +26,10 @@ export function assignAbility(k: string, n: number, asc: boolean) {
   S.p.suppressed[k] = !!legends[k] && n === 10 && !asc;
   if (eligible(k)) S.p.waiting[k] = S.p.level;
   if (k === "vitality") {
-    S.p.max = 100 + n * 10 + (S.p.asc[k] ? 60 : 0);
+    S.p.max =
+      (!S.demo && loadout.hero === 1 ? 132 : 100) +
+      n * 10 +
+      (S.p.asc[k] ? 60 : 0);
     S.p.hp = clamp(S.p.hp + S.p.max - prev, 1, S.p.max);
     S.p.shield = 0;
   }

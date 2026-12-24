@@ -1,6 +1,6 @@
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { S } from "../src/game/state";
-import { resetWorld } from "../src/game/lifecycle";
+import { resetWorld, state } from "../src/game/lifecycle";
 import { held, schedule, saveKey } from "../src/game/config";
 import { step } from "../src/game/simulation";
 import { award, owned, progress, readProgress } from "../src/save/profile";
@@ -26,6 +26,11 @@ import { spawn } from "../src/enemies/roster";
 import { arrival, chief } from "../src/bosses/campaign";
 import { assignAbility } from "../src/shop/preview";
 import { hurt } from "../src/systems/health";
+import {
+  bindTouchMovement,
+  resetTouchMovement,
+  touchMove,
+} from "../src/ui/touch";
 vi.hoisted(() => {
   const storage = new Map<string, string>();
   vi.stubGlobal("localStorage", {
@@ -60,6 +65,7 @@ beforeEach(() => {
   S.spawnIn = 999;
 });
 afterEach(() => {
+  resetTouchMovement();
   vi.restoreAllMocks();
 });
 it("keeps normalized movement, attack stats and XP thresholds", () => {
@@ -225,3 +231,82 @@ it("fades in and out on simulation time and respects disabled particles", () => 
     fx.particles = prev;
   }
 });
+
+function testPad() {
+  let captured: number | null = null;
+  const pad = Object.assign(new EventTarget(), {
+    hidden: false,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    setPointerCapture: (id: number) => {
+      captured = id;
+    },
+    hasPointerCapture: (id: number) => captured === id,
+    releasePointerCapture: (id: number) => {
+      if (captured === id) captured = null;
+    },
+  });
+  const thumb = { style: { transform: "" } };
+  bindTouchMovement(
+    pad as unknown as HTMLElement,
+    thumb as unknown as HTMLElement,
+  );
+  return {
+    pad,
+    get captured() {
+      return captured;
+    },
+    send(
+      type: string,
+      clientX = 50,
+      clientY = 50,
+      pointerId = 1,
+      pointerType = "touch",
+    ) {
+      pad.dispatchEvent(
+        Object.assign(new Event(type), {
+          clientX,
+          clientY,
+          pointerId,
+          pointerType,
+        }),
+      );
+    },
+  };
+}
+
+it("moves at proportional touch speed and stops on release", () => {
+  const pad = testPad();
+  pad.send("pointerdown");
+  pad.send("pointermove", 68.24);
+  expect(touchMove.x).toBeCloseTo(0.5);
+  for (let j = 0; j < 60; j++) step();
+  expect(S.p.x).toBeCloseTo(217 / 2);
+  expect(S.p.y).toBe(0);
+  pad.send("pointerup");
+  step();
+  expect(S.p.x).toBeCloseTo(217 / 2);
+  expect(pad.captured).toBeNull();
+  held.add("ArrowLeft");
+  step();
+  expect(S.p.x).toBeCloseTo(217 / 2 - 217 / 60);
+});
+
+it.each(["pointercancel", "lostpointercapture", "pause", "upgrade", "resize"])(
+  "clears touch movement on %s and accepts a fresh gesture",
+  (action) => {
+    const pad = testPad();
+    pad.send("pointerdown", 95, 95);
+    expect(Math.hypot(touchMove.x, touchMove.y)).toBeCloseTo(1);
+    pad.send("pointermove", 0, 0, 2);
+    expect(touchMove.x).toBeGreaterThan(0);
+    if (action === "pause" || action === "upgrade") state(action);
+    else if (action === "resize") resetTouchMovement();
+    else pad.send(action);
+    expect(touchMove).toEqual({ x: 0, y: 0 });
+    expect(pad.captured).toBeNull();
+    pad.send("pointermove", 0, 0);
+    expect(touchMove.x).toBe(0);
+    pad.send("pointerdown", 5, 50, 3);
+    expect(touchMove.x).toBe(-1);
+  },
+);

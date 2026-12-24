@@ -1,3 +1,4 @@
+import { initAtlas } from "../worlds/menu";
 import { initGraphics } from "../ui/graphics";
 import { icon, $, paths } from "./../ui/dom";
 import { drawLogo } from "./../render/title";
@@ -16,13 +17,18 @@ import { initDev } from "./../dev/panel";
 import { readEntry, openMenu } from "./../ui/library";
 import { start, pause, state, selecting } from "./lifecycle";
 import { loseFocus } from "./../ui/input";
+import { bindTouchMovement, resetTouchMovement } from "../ui/touch";
 export function setup() {
   document.querySelectorAll<HTMLElement>("[data-icon]").forEach((n) => {
     n.innerHTML = icon(n.dataset.icon!);
     if (n.tagName === "SPAN") n.style.display = "contents";
   });
   drawLogo();
-  addEventListener("resize", resize);
+  bindTouchMovement($("touchMove"), $("touchThumb"));
+  addEventListener("resize", () => {
+    resetTouchMovement();
+    resize();
+  });
   resize();
   try {
     S.muted = localStorage.legendary_ascension_phaser_mute_v1 === "1";
@@ -75,6 +81,7 @@ export function setup() {
     S.dirty = true;
     S.last = 0;
   }
+  initAtlas();
   initDev();
   $("library").onclick = (e) => {
     let b = (e.target as HTMLElement).closest("button");
@@ -98,7 +105,7 @@ export function setup() {
   };
   addEventListener("keydown", (e) => {
     if (
-      document.querySelector("#graphics[open]") ||
+      document.querySelector("#graphics[open],#atlas[open]") ||
       $("overlay").open ||
       $("devPanel").open ||
       S.demo

@@ -1,3 +1,4 @@
+import { hazard } from "../worlds/environment";
 import { S } from "./../game/state";
 import { dist2, dir } from "./../game/math";
 import { boltCrit } from "./../abilities/balance";
@@ -27,6 +28,8 @@ export function hit(
   bolt = false,
 ) {
   if (e.hp <= 0) return;
+  if (e.unit?.skill === "knight" && e.block) n *= 0.57;
+  if (e.unit?.skill === "slam") n *= 0.84;
   if (e.type === 4 && e.action === "recover") n *= 1.8;
   if (
     source &&
@@ -60,26 +63,29 @@ export function hit(
     S.nextHit = S.time + 0.04;
   }
   if (e.hp > 0) {
-    burst(e.x, e.y, colors[e.type], 3);
+    burst(e.x, e.y, e.unit ? e.c : colors[e.type], 3);
     return;
   }
   S.kills++;
+  if (e.unit?.skill === "spore") hazard(1, e, e);
+
   if (e.id == null && S.rings.length < 72)
     S.rings.push({
       x: e.x,
       y: e.y,
       r: e.r * 2,
-      col: colors[e.type],
+      col: e.unit ? e.c : colors[e.type],
       d: 0.24,
       life: 0.24,
       death: e.type,
     });
   award(S.kills % 100 === 0 ? 10 : 0, true);
   if (S.kills % 9 === 0 && S.p.hp > 0) S.p.hp = Math.min(S.p.max, S.p.hp + 1);
-  burst(e.x, e.y, colors[e.type], e.id != null ? 80 : 9);
+  burst(e.x, e.y, e.unit ? e.c : colors[e.type], e.id != null ? 80 : 9);
   if (e.type === 6 && !e.child) split(e);
   if (e.id != null) defeatedBoss(e);
-  else drop(e.x, e.y, e.child ? 1 : [2, 6, 5, 0, 5, 8, 6][e.type]);
+  else
+    drop(e.x, e.y, e.child ? 1 : (e.unit?.xp ?? [2, 6, 5, 0, 5, 8, 6][e.type]));
 }
 export function projectile(e: Enemy, a: number, v: number, r = 6) {
   if (S.orbs.length < 320)
