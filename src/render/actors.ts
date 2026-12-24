@@ -1,3 +1,5 @@
+import { size } from "../heroes/registry";
+import { kunai } from "../heroes/art";
 import { S } from "../game/state";
 import { arc, circle, line } from "./drawing";
 import { colors, glow, stamp } from "./sprites";
@@ -12,7 +14,7 @@ interface Pose {
   shift: number;
 }
 const poses = new WeakMap<Enemy, Pose>();
-const previous = new WeakMap<Shot, Point & { tick: number }>();
+const previous = new WeakMap<Shot, Point & { time: number }>();
 function animation(e: Enemy) {
   let p = poses.get(e);
   if (!p) {
@@ -109,7 +111,7 @@ export function projectileArt(s: Shot) {
   const g = S.ctx,
     m = S.p.mods,
     c = s.c || (S.p.asc.power ? "#ff9854" : "#53faff"),
-    w = s.bolt ? 2.5 + tier(m.power) * 0.57 : 3;
+    w = s.kunai ? 1.4 : s.bolt ? 2.5 + tier(m.power) * 0.57 : 3;
   const last = previous.get(s);
   if (fx.trails) {
     const d = 0.034 + (s.bolt ? tier(m.rate) * 0.007 : 0.039),
@@ -129,13 +131,22 @@ export function projectileArt(s: Shot) {
     g.strokeStyle = c;
     g.lineWidth = w;
     g.stroke();
-    if (!last) previous.set(s, { x, y, tick: S.tick });
-    else if (S.tick > last.tick) {
-      const follow = 1 - Math.exp((last.tick - S.tick) * 0.24);
+    if (!last) previous.set(s, { x, y, time: S.time });
+    else if (S.time > last.time) {
+      const follow = 1 - Math.exp((last.time - S.time) * 14.4);
       last.x += (s.x - last.x) * follow;
       last.y += (s.y - last.y) * follow;
-      last.tick = S.tick;
+      last.time = S.time;
     }
+  }
+  if (s.kunai) {
+    glow(s.x, s.y, 15, "#a13aff9e");
+    g.save();
+    g.translate(s.x, s.y);
+    g.rotate(Math.atan2(s.vy, s.vx));
+    kunai(g);
+    g.restore();
+    return;
   }
   if (s.bolt && s.life > 0.805)
     impact(
@@ -151,7 +162,7 @@ export function projectileArt(s: Shot) {
   if (s.home) sparkle(s.x, s.y, 9, "#ffe7ff");
 }
 let actor: Player,
-  trail: Point[] = [],
+  previousX = 0,
   last = -1,
   lean = 0;
 export function tilt() {
@@ -164,35 +175,15 @@ export function playerArt() {
     t = S.time;
   if (actor !== p || S.tick < last) {
     actor = p;
-    trail = [];
+    previousX = x;
     last = -1;
     lean = 0;
   }
   if (last < 0 || S.tick - last >= 2) {
-    lean += ((p.moving ? (x - (trail[0]?.x ?? x)) * 0.025 : 0) - lean) * 0.32;
+    lean += ((p.moving ? (x - previousX) * 0.025 : 0) - lean) * 0.32;
     lean = Math.max(-0.18, Math.min(0.18, lean));
-    trail.unshift({ x, y });
-    trail.length = Math.min(9, trail.length);
+    previousX = x;
     last = S.tick;
-  }
-  if ((m.speed || m.chrono) && fx.trails) {
-    g.save();
-    for (
-      let j = Math.min(trail.length - 1, 2 + fx.quality + tier(m.speed));
-      j > 0;
-      j--
-    ) {
-      const o = trail[j];
-      if (Math.hypot(x - o.x, y - o.y) < 4) continue;
-      g.globalAlpha = 0.26 * (1 - j / 10);
-      g.save();
-      g.translate(o.x, o.y);
-      g.scale(p.face * 2.2, 2.2);
-      stamp(g, 4);
-      g.restore();
-      line(o.x, o.y + 9, x, y + 9, "#95baff", 2);
-    }
-    g.restore();
   }
   if (m.magnet) {
     const r = pull();
@@ -244,7 +235,10 @@ export function hitboxes() {
   circle(S.p.x, S.p.y, 11, b, 1);
   for (const e of S.enemies) circle(e.x, e.y, e.r, b, 1);
   for (const o of S.orbs) circle(o.x, o.y, o.r, b, 1);
-  for (const s of S.shots) circle(s.x, s.y, 5, b, 1);
+  for (const s of S.shots) {
+    circle(s.x, s.y, 5, b, 1);
+    line(s.x, s.y, s.x + s.vx * 0.12, s.y + s.vy * 0.12, b, 1);
+  }
   for (const f of S.fields) {
     if (
       ["ghost", "dragon", "laser", "blast", "ice", "wave"].includes(f.kind) ||
@@ -254,5 +248,6 @@ export function hitboxes() {
     circle(f.x, f.y, f.kind === "pulse" ? f.radius : f.r, b, 1);
     if (f.kind === "trap") circle(f.x, f.y, 28, b, 1);
   }
-  if (S.p.mods.frost) circle(S.p.x, S.p.y, 108 + 18 * S.p.mods.frost, b, 1);
+  if (S.p.mods.frost)
+    circle(S.p.x, S.p.y, size(108 + 18 * S.p.mods.frost), b, 1);
 }

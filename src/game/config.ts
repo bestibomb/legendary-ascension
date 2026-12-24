@@ -7,14 +7,14 @@ export function setArenaBound(radius: number) {
 }
 export const rarity = ["Common", "Rare", "Epic", "Legendary"],
   weights = settings.weights;
-export const spectrum = settings.spectrum as string[];
+export const platinum = settings.platinum as string[];
 export const schedule: Schedule[] = settings.schedule as Schedule[];
 export const gates: Record<number, number[]> = settings.gates as Record<
   number,
   number[]
 >;
 export const phaseNames = settings.phaseNames as string[];
-export const DEV_MODE_ENABLED = import.meta.env.DEV;
+export const DEV_MODE_ENABLED = true;
 export const saveKey = "legendary_ascension_phaser_v1";
 export const prices: Record<string, number> = settings.prices as Record<
   string,

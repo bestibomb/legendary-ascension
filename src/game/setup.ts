@@ -1,3 +1,8 @@
+import { initVault } from "../equipment/ui";
+import "../styles/vault.css";
+import { heroPreview } from "../heroes/panel";
+import { isHero } from "../heroes/registry";
+import { selectHero } from "../save/profile";
 import { initAtlas } from "../worlds/menu";
 import { initGraphics } from "../ui/graphics";
 import { icon, $, paths } from "./../ui/dom";
@@ -12,29 +17,30 @@ import { advance, choose } from "./../systems/progression";
 import { progress, flushRun, persist, balance } from "./../save/profile";
 import { renderShop, purchase } from "./../shop/store";
 import { preview } from "./../shop/preview";
-import { held } from "./config";
+import { held, platinum } from "./config";
 import { initDev } from "./../dev/panel";
 import { readEntry, openMenu } from "./../ui/library";
-import { start, pause, state, selecting } from "./lifecycle";
-import { loseFocus } from "./../ui/input";
-import { bindTouchMovement, resetTouchMovement } from "../ui/touch";
+import { resetWorld, start, pause, state, selecting } from "./lifecycle";
+import { loseFocus, initInput } from "./../ui/input";
 export function setup() {
   document.querySelectorAll<HTMLElement>("[data-icon]").forEach((n) => {
     n.innerHTML = icon(n.dataset.icon!);
     if (n.tagName === "SPAN") n.style.display = "contents";
   });
+  document.documentElement.style.setProperty(
+    "--metal",
+    "linear-gradient(112deg," + [...platinum, platinum[0]].join(",") + ")",
+  );
   drawLogo();
-  bindTouchMovement($("touchMove"), $("touchThumb"));
-  addEventListener("resize", () => {
-    resetTouchMovement();
-    resize();
-  });
+  addEventListener("resize", resize);
+  screen.orientation?.addEventListener?.("change", loseFocus);
   resize();
   try {
     S.muted = localStorage.legendary_ascension_phaser_mute_v1 === "1";
   } catch {}
   $("best").textContent = clock(S.best);
   soundUI();
+  initInput();
   initGraphics();
   $("endless").onclick = () => {
     S.forever = true;
@@ -53,6 +59,7 @@ export function setup() {
   });
   persist();
   balance();
+  let boughtAt = -Infinity;
   $("soon").onclick = (e) => {
     let d = (e.target as HTMLElement).dataset;
     if (d.tab != null) {
@@ -60,8 +67,17 @@ export function setup() {
       renderShop();
       $("shelf").scrollTop = 0;
     }
-    if (d.buy) purchase(d.buy);
-    if (d.demo) preview(d.demo, 1, false);
+    if ((d.buy || d.select) && performance.now() - boughtAt < 300) return;
+    if (isHero(d.select) && selectHero(d.select)) {
+      balance();
+      renderShop();
+    }
+    if (isHero(d.hero)) heroPreview(d.hero);
+    if (d.buy) {
+      boughtAt = performance.now();
+      purchase(d.buy);
+    }
+    if (d.demo && S.mode === "home") preview(d.demo, 1, false);
   };
   $("demoLevels").onclick = (e) => {
     if ((e.target as HTMLElement).tagName === "BUTTON")
@@ -81,14 +97,28 @@ export function setup() {
     S.dirty = true;
     S.last = 0;
   }
+  initVault();
   initAtlas();
   initDev();
   $("library").onclick = (e) => {
     let b = (e.target as HTMLElement).closest("button");
     if (b) readEntry(b.value);
   };
+  $("heroes").onclick = () => {
+    S.category = 2;
+    openMenu(true);
+  };
+  $("dummy").onclick = () => {
+    if (S.demo?.hero) heroPreview(S.demo.hero, false);
+  };
+  $("movingDummy").onclick = () => {
+    if (S.demo?.hero) heroPreview(S.demo.hero, true);
+  };
   $("catalog").onclick = () => openMenu(false);
-  $("shop").onclick = () => openMenu(true);
+  $("shop").onclick = () => {
+    if (S.category === 2) S.category = 0;
+    openMenu(true);
+  };
   $("closeMenu").onclick = () => $("overlay").close();
   $("play").onclick = start;
   $("audio").onclick = () => {
@@ -96,7 +126,8 @@ export function setup() {
     $("audio").blur();
   };
   $("pause").onclick = pause;
-  $("resume").onclick = () => (S.mode === "over" ? start() : pause());
+  $("resume").onclick = () =>
+    S.mode === "over" || S.mode === "victory" ? start() : pause();
   $("menu").onclick = () => {
     flushRun();
     S.best = progress.best;
@@ -105,7 +136,7 @@ export function setup() {
   };
   addEventListener("keydown", (e) => {
     if (
-      document.querySelector("#graphics[open],#atlas[open]") ||
+      document.querySelector("#graphics[open],#atlas[open],#vault[open]") ||
       $("overlay").open ||
       $("devPanel").open ||
       S.demo

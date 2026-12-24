@@ -1,0 +1,331 @@
+#home #homeNav {
+  display: grid;
+  grid-template-columns: 1.55fr 1.15fr 1fr;
+  width: 25em;
+  gap: 0.45em;
+}
+#home #homeNav button {
+  width: 100%;
+  font-size: 0.92em;
+  letter-spacing: 0.015em;
+}
+#home #homeNav #heroes {
+  background: linear-gradient(130deg, #142c40, #14132e);
+  border-color: #5fd6ef;
+  color: #a6faff;
+  line-height: 1.15;
+}
+.compact #home #homeNav {
+  width: min(297px, 100%);
+  margin-inline: auto;
+  gap: 6px;
+}
+.compact #home #homeNav button {
+  font-size: 12px;
+  gap: 4px;
+  padding: 3px;
+}
+#overlay:has(.roster) {
+  background: #0d0e20;
+}
+#overlay:has(.roster) #sectionTitle {
+  letter-spacing: 0.06em;
+}
+#overlay:has(.roster) #sectionTitle:before {
+  content: "◆";
+  color: #6bfbf4;
+  font-size: 0.73em;
+  margin-right: 0.55em;
+}
+#overlay #shelf.roster {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  scrollbar-color: #555a82 #101124;
+}
+#overlay:has(.roster) #soon {
+  background: #0d0e20;
+}
+.heroCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  border-radius: 12px;
+  background: linear-gradient(165deg, #262940, #101226 80%);
+  border: 1px solid #52546c;
+  overflow: hidden;
+}
+.heroCard.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.portrait {
+  position: relative;
+  background:
+    radial-gradient(
+      ellipse at 50% 70%,
+      color-mix(in srgb, var(--accent) 37%, transparent),
+      transparent 66%
+    ),
+    repeating-linear-gradient(130deg, #ffffff06 0 1px, transparent 1px 8px),
+    #090e20;
+  border-bottom: 1px solid #ffffff24;
+}
+.portrait:before,
+.portrait:after {
+  content: "";
+  position: absolute;
+  inset: 10% auto auto 50%;
+  transform: translateX(-50%);
+  height: 80%;
+  aspect-ratio: 1;
+  border: 1px dashed var(--accent);
+  opacity: 0.28;
+  border-radius: 50%;
+}
+.portrait:after {
+  height: 65%;
+  top: 17.5%;
+  border-style: solid;
+  box-shadow: 0 0 36px var(--accent);
+}
+.portrait canvas {
+  width: 100%;
+  height: auto;
+  max-height: 210px;
+  object-fit: contain;
+  position: relative;
+  z-index: 1;
+}
+.portrait span,
+.portrait b {
+  position: absolute;
+  top: 10px;
+  font: 700 11px Consolas;
+  letter-spacing: 0.1em;
+  z-index: 2;
+}
+.portrait span {
+  left: 13px;
+  font-size: 19px;
+  color: var(--accent);
+}
+.portrait b {
+  right: 10px;
+  border: 1px solid #ffffff28;
+  background: #060a1ece;
+  padding: 4px 7px;
+  border-radius: 5px;
+}
+.active .portrait b {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.heroCard section {
+  padding: 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+#shelf .heroCard small {
+  color: var(--accent);
+  font: bold 12px Consolas;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+#shelf .heroCard h2 {
+  font-size: clamp(23px, 2.4vw, 32px);
+  line-height: 1.08;
+  margin: 4px 0;
+}
+.heroRole,
+.heroMeta {
+  font:
+    13px "Segoe UI",
+    sans-serif;
+  color: #c0c6dc;
+}
+.heroCard h3 {
+  margin: 13px 0 0;
+  font:
+    700 15px "Segoe UI",
+    sans-serif;
+  color: var(--accent);
+}
+.heroCard ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 16px;
+  font:
+    14px/1.53 "Segoe UI",
+    sans-serif;
+}
+.heroCard .cost {
+  color: #ffa7ba;
+}
+#shelf .heroCard footer {
+  border-top: 1px solid #ffffff1a;
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+}
+.heroCard button {
+  font: bold 13px Consolas;
+  min-height: 44px;
+  background: #191e37;
+  border: 1px solid #61678a;
+  border-radius: 6px;
+}
+.heroCard button:last-child {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #091725;
+}
+.heroCard button:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+.heroCard .heroMeta {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 12px;
+}
+#preview.heroDemo .chrome {
+  color: var(--accent);
+  background: none;
+  filter: none;
+  animation: none;
+}
+#heroCompare,
+#heroLab {
+  overflow: auto;
+}
+#heroCompare table,
+#heroLab table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 14px Consolas;
+  text-align: right;
+  margin: 12px 0;
+}
+#heroCompare :is(th, td),
+#heroLab :is(th, td) {
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+#heroCompare th:first-child,
+#heroLab th:first-child {
+  text-align: left;
+}
+#heroCompare .focus,
+#heroLab .focus {
+  background: #ffffff10;
+  color: var(--accent, #79ffef);
+}
+#heroPractice button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+#heroPractice button {
+  min-height: 44px;
+}
+#heroLab {
+  border: 1px solid #525577;
+  padding: 10px;
+  background: #181733;
+  border-radius: 8px;
+}
+#heroLab summary {
+  font-weight: bold;
+  color: #6bfff1;
+  cursor: pointer;
+  padding: 6px;
+}
+#heroLab > div {
+  margin: 10px auto;
+}
+#heroEnd {
+  height: min(12vh, 104px);
+  margin: auto;
+}
+.compact #tabs {
+  gap: 5px;
+}
+.compact #tabs .pill {
+  font-size: 13px;
+  padding: 7px 10px;
+}
+.narrow #overlay #shelf.roster {
+  grid-template-columns: 1fr;
+}
+.narrow .portrait canvas {
+  max-height: 155px;
+}
+.narrow #heroCompare table,
+.narrow #heroLab table {
+  font-size: 11px;
+}
+.narrow #heroPractice button {
+  font-size: 12px;
+  padding: 6px;
+}
+.narrow .heroCard section {
+  padding: 12px;
+}
+.narrow .heroCard h3 {
+  margin-top: 8px;
+}
+.narrow .heroCard ul {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+@media (min-width: 620px) and (max-width: 890px) {
+  #overlay #shelf.roster {
+    gap: 8px;
+    padding: 10px;
+  }
+  .heroCard section {
+    padding: 9px;
+  }
+  #shelf .heroCard footer {
+    grid-template-columns: 1fr;
+  }
+  .heroCard ul {
+    font-size: 12px;
+  }
+  .portrait b {
+    font-size: 9px;
+  }
+}
+
+#preview.heroDemo #demoCanvas {
+  background: #060518;
+}
+#preview.heroDemo #demoStats {
+  font-variant-numeric: tabular-nums;
+}
+#preview.heroDemo #demoEvo {
+  color: var(--accent);
+}
+.short #preview.heroDemo #demoCanvas {
+  max-height: 62vh;
+}
+#overlay #shelf .heroCard.purchased {
+  animation: appear 0.38s;
+}
+#overlay #shelf .heroCard .portrait {
+  overflow: hidden;
+}
+#overlay #shelf .heroCard .shard {
+  background: var(--accent);
+}
+@media (max-width: 350px) {
+  .compact #tabs .pill {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .compact #home #homeNav button {
+    font-size: 11px;
+  }
+}

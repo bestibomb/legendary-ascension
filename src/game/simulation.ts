@@ -1,9 +1,17 @@
+import { reveal } from "../equipment/ui";
+import { pickup } from "../audio/synth";
+import { gearStep } from "../equipment/runtime";
+import { model } from "../heroes/art";
+import { splash } from "../heroes/weapons";
+import { mods } from "../heroes/registry";
+import { snapshot, paint } from "../render/interpolate";
+import { movement } from "../ui/input";
+import { fx } from "../render/quality";
+import { S } from "./state";
+import { dt, bound } from "./config";
 import { climateStep, terrain } from "../worlds/environment";
 import { act } from "../worlds/units";
 import { active } from "../worlds/registry";
-import { fx } from "../render/quality";
-import { S } from "./state";
-import { dt, held, bound } from "./config";
 import { award } from "./../save/profile";
 import { speed, power, pull, xpFactor, need } from "./../abilities/balance";
 import { clamp, rand, tau, dir, dist2, compact } from "./math";
@@ -16,25 +24,19 @@ import { tone } from "./../audio/synth";
 import { separate } from "./../systems/collisions";
 import { weapons } from "./../abilities/weapons";
 import { ring, burst, recycle } from "./../render/effects";
-import { gameOver } from "./lifecycle";
+import { gameOver, pause } from "./lifecycle";
 import { advance } from "./../systems/progression";
-import { indexTargets, shotNeighbors } from "./../systems/targets";
+import { indexTargets, along, swept } from "./../systems/targets";
 import { practiceFrame } from "./../shop/preview";
 import { hud } from "./../ui/hud";
-import { $ } from "./../ui/dom";
+
 import { titleFrame } from "./../render/title";
 import { arena } from "./../render/arena";
-import { touchMove } from "../ui/touch";
 export function step() {
+  if (fx.interpolation) snapshot();
   S.time = ++S.tick * dt;
   if (S.tick % 3600 === 0) award(15);
-  let dx =
-    +!!(held.has("KeyD") || held.has("ArrowRight")) -
-    +!!(held.has("KeyA") || held.has("ArrowLeft"));
-  let dy =
-    +!!(held.has("KeyS") || held.has("ArrowDown")) -
-    +!!(held.has("KeyW") || held.has("ArrowUp"));
-  if (touchMove.x || touchMove.y) ({ x: dx, y: dy } = touchMove);
+  let [dx, dy] = S.dev?.benchmark ? [0, 0] : movement();
   const stride =
     (speed() *
       (S.p.slowed ? 0.68 : 1) *
@@ -44,7 +46,12 @@ export function step() {
   [dx, dy] = terrain(dx * stride, dy * stride);
   S.p.x = clamp(S.p.x + dx, -bound + 18, bound - 18);
   S.p.y = clamp(S.p.y + dy, -bound + 18, bound - 18);
+  if (dx && !S.p.swing && S.time - S.p.attacked > 0.25) {
+    S.p.face = Math.sign(dx);
+    S.p.aim = Math.atan2(dy, dx);
+  }
   S.p.moving = !!(dx || dy);
+  gearStep();
   sustain();
   S.p.inv = Math.max(0, S.p.inv - dt);
   S.cam.x += (S.p.x - S.cam.x) * 0.15;
@@ -110,28 +117,35 @@ export function step() {
       if (!s.target?.hp || s.target.hp < 0) s.target = nearest(s, 440);
       if (s.target) {
         let a = dir(s, s.target);
-        s.vx = 620 * Math.cos(a);
-        s.vy = 620 * Math.sin(a);
+        s.vx = 620 * mods().projectile * Math.cos(a);
+        s.vy = 620 * mods().projectile * Math.sin(a);
       }
     }
     s.x += s.vx * dt;
     s.y += s.vy * dt;
-    for (let e of shotNeighbors(s))
-      if (e.hp > 0 && !s.seen?.has(e) && dist2(s, e) < (e.r + 5) ** 2) {
-        hit(e, s.n, s.c, { x: s.x - s.vx * dt, y: s.y - s.vy * dt }, s.bolt);
-        if (s.bolt && S.p.asc.power) {
-          for (let other of S.enemies)
-            if (
-              other !== e &&
-              other.hp > 0 &&
-              dist2(s, other) < (90 + other.r) ** 2
-            )
-              hit(other, s.n * 0.65, "#ffb468");
-          ring(s.x, s.y, 90, "#ff9752", 0.22);
-          burst(s.x, s.y, "#ffcf78", 6);
-        }
+    for (let e of along(s, s.vx * dt, s.vy * dt))
+      if (
+        e.hp > 0 &&
+        !s.seen?.has(e) &&
+        swept(s, s.vx * dt, s.vy * dt, e, e.r + 5)
+      ) {
+        hit(
+          e,
+          s.n,
+          s.c,
+          { x: s.x - s.vx * dt, y: s.y - s.vy * dt },
+          s.bolt,
+          s.relic,
+        );
+        if (s.bolt) splash(s, e, s.n);
         if (s.home) ring(s.x, s.y, 27, s.c!, 0.2);
-        burst(s.x, s.y, "#42fff4", 4);
+        burst(
+          s.x,
+          s.y,
+          s.kunai ? "#d9caff" : "#42fff4",
+          4,
+          s.bolt ? Math.atan2(s.vy, s.vx) : undefined,
+        );
         if (s.pierce && s.seen) {
           s.seen.add(e);
           s.pierce--;
@@ -158,7 +172,7 @@ export function step() {
     let v = factor(o, true);
     o.x += o.vx * dt * v;
     o.y += o.vy * dt * v;
-    if (dist2(o, S.p) < (o.r + 11) ** 2) {
+    if (swept(o, o.vx * dt * v, o.vy * dt * v, S.p, o.r + 11)) {
       hurt(o.n);
       return false;
     }
@@ -169,9 +183,9 @@ export function step() {
     if (d < pull()) g.active = true;
     if (!g.active) return true;
     if (d < 18) {
-      S.p.xp = Math.round((S.p.xp + g.value * xpFactor()) * 10) / 10;
+      S.p.xp = Math.round((S.p.xp + g.value * xpFactor()) * 1000) / 1000;
       if (S.time >= S.nextPickup) {
-        tone(960, 1580, 0.11, 0.14);
+        pickup();
         S.nextPickup = S.time + 0.05;
       }
       return false;
@@ -197,28 +211,63 @@ export function step() {
   for (let arr of [S.rings, S.arcs])
     compact<Ring | Arc>(arr, (f) => (f.life -= dt) > 0);
   if (S.demo) return;
+  if (S.dev?.benchmark && S.tick === 600) {
+    pause();
+    document.getElementById("devOpen")?.click();
+    return;
+  }
   if (S.p.hp <= 0) gameOver();
-  else if (S.rewards || S.p.xp >= need() || (S.won && !S.forever)) advance();
+  else if (S.dev?.stress && S.testRun) {
+    S.p.xp = 0;
+    S.rewards = 0;
+    if (S.won) S.forever = true;
+  } else if (S.rewards || S.p.xp >= need() || (S.won && !S.forever)) advance();
 }
-export function frame(now: number, delta: number, paint = true) {
-  let elapsed = S.last ? Math.min(0.1, delta / 1000) : 0;
+export function simulate(elapsed: number) {
+  S.acc += Math.min(0.1, elapsed) * (S.testRun ? fx.rate : 1);
+  while (S.acc + 1e-10 >= dt && S.mode === "play") {
+    S.acc -= dt;
+    step();
+  }
+}
+let ending = 0;
+export function frame(now: number, delta: number, upload: () => void) {
+  const elapsed = S.last ? Math.min(0.1, delta / 1000) : 0;
   S.last = now;
   if (!document.hidden) {
+    reveal(now);
+    if (S.mode === "over" || S.mode === "victory") {
+      const g = (
+        document.getElementById("heroEnd") as HTMLCanvasElement
+      ).getContext("2d")!;
+      if (!elapsed) ending = 0;
+      ending += elapsed;
+      g.clearRect(0, 0, 220, 128);
+      g.save();
+      g.translate(100, 64);
+      g.scale(1.75, 1.75);
+      model(g, S.p.hero, ending, { ending: S.mode });
+      g.restore();
+    }
     if (S.demo) practiceFrame(elapsed);
     if (S.mode === "play") {
-      S.acc += elapsed * (S.testRun ? fx.rate : 1);
-      while (S.acc >= dt && S.mode === "play") {
-        S.acc -= dt;
-        step();
-      }
-      if (paint) hud();
-      S.dirty = paint || S.mode !== "play";
+      simulate(elapsed);
+      if (S.mode === "play") hud();
+      S.dirty = true;
     }
-    if (paint && (S.mode === "home" || S.dirty)) {
+    if (S.mode === "home" || S.dirty) {
       S.ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
       if (S.mode === "home") {
-        if (!document.querySelector("dialog[open]") || S.dirty) titleFrame(now / 1000);
-      } else arena();
+        if (S.dirty || !document.querySelector("dialog[open]")) {
+          titleFrame(now / 1000);
+          upload();
+        }
+      } else {
+        paint(S.mode === "play" ? S.acc : dt, () => {
+          arena();
+          upload();
+        });
+      }
       S.dirty = false;
     }
   }

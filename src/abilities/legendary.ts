@@ -1,3 +1,5 @@
+import { activation } from "../equipment/runtime";
+import { size } from "../heroes/registry";
 import { legends, evolved } from "./catalog";
 import { S } from "./../game/state";
 import { power, tier, dragonScale } from "./balance";
@@ -20,13 +22,13 @@ interface Cast {
 }
 const effects: Record<string, (args: Cast) => void> = {
   hole({ k, n, c, q, target }) {
-    field(k, target, 126 + 16 * n, c, 1.6 + 0.12 * n, { q, n });
+    field(k, target, size(126 + 16 * n), c, 1.6 + 0.12 * n, { q, n });
   },
   dragon({ k, n, c, q, max }) {
     for (let i = 0; i < (max ? 2 : 1); i++) {
       let o = dragonHead(n, i),
         e = nearest(o, 460);
-      field(k, o, 170 * dragonScale(n), c, 0.67, {
+      field(k, o, size(170 * dragonScale(n)), c, 0.67, {
         a: (e ? dir(o, e) : S.time) - 0.54,
         q,
         n,
@@ -34,7 +36,7 @@ const effects: Record<string, (args: Cast) => void> = {
         width: 0.15 + 0.023 * n,
       });
     }
-    if (max && due("storm", 4.5)) novaWave(S.p, 390, c, 260);
+    if (max && due("storm", 4.5)) novaWave(S.p, size(390), c, 260);
   },
   thunder({ n, c, q, m, target }) {
     {
@@ -64,14 +66,14 @@ const effects: Record<string, (args: Cast) => void> = {
     for (let i = 0; i < 2 + m + (max ? 5 : 0); i++) {
       let big = max && i === 10,
         o = i && !big ? offset(target, rand(0, tau), rand(35, 180)) : target;
-      field(k, o, big ? 260 : 55 + n * 6, c, 0.52 + i * 0.12, {
+      field(k, o, size(big ? 260 : 55 + n * 6), c, 0.52 + i * 0.12, {
         q: big ? q * 4 : q,
         n,
       });
     }
   },
   chrono({ k, n, c }) {
-    field(k, S.p, 150 + n * 24, c, 1.4 + n * 0.23, { n });
+    field(k, S.p, size(150 + n * 24), c, 1.4 + n * 0.23, { n });
   },
   ghost({ k, n, c, q, m, max }) {
     for (let i = 0; i < (max ? 6 : m + 1); i++) {
@@ -81,7 +83,7 @@ const effects: Record<string, (args: Cast) => void> = {
     }
   },
   laser({ k, n, c, q, m, max }) {
-    field(k, S.p, 200 + 22 * n, c, 1.75 + 0.21 * n, {
+    field(k, S.p, size(200 + 22 * n), c, 1.75 + 0.21 * n, {
       q,
       n,
       count: max ? 6 : m + 1,
@@ -90,7 +92,7 @@ const effects: Record<string, (args: Cast) => void> = {
   },
   frost({ n, c, q }) {
     {
-      let r = 108 + 18 * n;
+      let r = size(108 + 18 * n);
       ring(S.p.x, S.p.y, r, c);
       area(S.p, r, q, c, (e) => {
         if (Math.random() < 0.14 + n * 0.06) e.stun = S.time + 0.52;
@@ -106,10 +108,11 @@ const effects: Record<string, (args: Cast) => void> = {
     {
       S.charge = 0;
       for (let i = 0; i < (max ? 3 : n >= 5 ? 2 : 1); i++)
-        field(k, S.p, 170 + n * 21, c, 0.45 + 0.37 * i, { q, n });
+        field(k, S.p, size(170 + n * 21), c, 0.45 + 0.37 * i, { q, n });
     }
   },
   star({ n, c, q, m, max }) {
+    if (max) c = "#d9dde2";
     for (let i = 0; i < m + 2; i++) {
       let o = offset(S.p, S.time * 2 + (i * tau) / (m + 2), 76 + 10 * n);
       for (let j = 0; j < (max ? 3 : 1); j++)
@@ -124,6 +127,7 @@ export function cast() {
     const max = evolved(k),
       delay = cooldowns[k](n, max);
     if ((k === "atom" && S.charge < 100) || !due(k, delay)) continue;
+    activation();
     effects[k]({
       k,
       n,

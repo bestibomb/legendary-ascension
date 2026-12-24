@@ -1,9 +1,12 @@
+import { beginGear, createGear, report } from "../equipment/runtime";
+import { maximum } from "../heroes/registry";
+import { release } from "../ui/input";
 import { quiet } from "../worlds/ambience";
 import { resetClimate } from "../worlds/environment";
 import { active, loadout, heroes } from "../worlds/registry";
 import { resetCurrency } from "../save/profile";
 import { S } from "./state";
-import { balance, flushRun, progress } from "./../save/profile";
+import { balance, flushRun, progress, selectedHero } from "./../save/profile";
 import { $, icon } from "./../ui/dom";
 import { cells } from "./../systems/collisions";
 import { upgrades, rank, evolved } from "./../abilities/catalog";
@@ -12,15 +15,17 @@ import { spawn } from "./../enemies/roster";
 import { rand, tau, clock } from "./math";
 import { hud } from "./../ui/hud";
 import { kit } from "./../ui/cards";
-import { resetTouchMovement } from "../ui/touch";
 export const selecting = () => S.mode === "upgrade" || S.mode === "reward";
 export function state(name: Mode) {
-  resetTouchMovement();
+  release();
+  document.body.dataset.mode = name;
+  $("kit").classList.remove("expanded");
+  $("bag").setAttribute("aria-expanded", "false");
+  $("modal").scrollTop = 0;
   if (name !== "play") quiet();
   S.mode = name;
   if (name === "home")
     $("route").textContent = heroes[loadout.hero] + " · " + active.name;
-  $("touchMove").hidden = name !== "play";
   balance();
   S.acc = 0;
   S.last = 0;
@@ -35,13 +40,26 @@ export function state(name: Mode) {
   $("endless").hidden = name !== "victory";
   (document.activeElement as HTMLElement)?.blur();
 }
-export function resetWorld() {
+export function resetWorld(
+  id: HeroId = selectedHero(),
+  passives = !S.dev?.disablePassives,
+) {
   document.querySelectorAll(".legendFlash").forEach((el) => el.remove());
   S.seenBoss = new Set();
   S.earned = 0;
   S.bonusPick = false;
   cells.clear();
   S.p = {
+    hero: id,
+    gear: createGear([]),
+    passives,
+    aim: 0,
+    attacked: -10,
+    interval: 1,
+    hand: 1,
+    hurtAt: -10,
+    healAt: -10,
+    dealt: 0,
     x: 0,
     y: 0,
     hp: 100,
@@ -62,6 +80,8 @@ export function resetWorld() {
     face: 1,
     mods: Object.fromEntries(Object.keys(upgrades).map((k) => [k, 0])),
   };
+  beginGear();
+  S.p.hp = S.p.max = maximum();
   S.cam = { x: 0, y: 0 };
   S.enemies = [];
   S.shots = [];
@@ -89,19 +109,24 @@ export function resetWorld() {
   S.spawnIn = 0.8;
   resetClimate();
   resetCurrency();
-  if (!S.demo && loadout.hero === 1) S.p.hp = S.p.max = 132;
 }
 export function start() {
   if (S.demo) return;
   audioStart();
   tune([330, 494, 660], 0.07);
   S.testRun = !!S.dev;
+  if (S.dev) {
+    S.dev.stress = false;
+    S.dev.benchmark = false;
+  }
   resetWorld();
   $("kit").innerHTML = "";
+  delete $("bag").dataset.count;
   $("notice").textContent = "";
   for (let i = 0; i < 8; i++)
     spawn(0, rand(202, 393), (tau * i) / 8 + rand(-0.18, 0.18));
   state("play");
+  $("touchHint").hidden = false;
   hud();
 }
 export function pause() {
@@ -126,10 +151,13 @@ export function gameOver(win = false) {
         ? "New best time"
         : "Signal lost";
   if (!S.testRun) {
+    report();
     flushRun();
     S.best = progress.best;
     $("best").textContent = clock(S.best);
   }
+  $("label").innerHTML +=
+    '<canvas id="heroEnd" width="220" height="128"></canvas>';
   $("heading").textContent = win ? "VICTORY" : "GAME OVER";
   $("resume").innerHTML = icon("play") + " RESTART";
   let lg = Object.keys(upgrades).filter((k) => rank(k) === 3 && S.p.mods[k]);
@@ -141,6 +169,12 @@ export function gameOver(win = false) {
       ["Final level", S.p.level],
       ["Bosses defeated", S.defeated + " / 8"],
       ["Legendary", lg.length],
+      ...(S.p.gear.ids.length
+        ? [
+            ["Gear activations", S.p.gear.uses],
+            ["Direct gear damage", S.p.gear.damage],
+          ]
+        : []),
       ["Evolved", lg.filter(evolved).length],
       [S.testRun ? "Test coins" : "Cosmic Coins", "+" + S.earned],
     ]

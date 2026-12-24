@@ -13,8 +13,41 @@
       ["radial", "strike", "spectral"]
     ],
     [780, "The Eternal Destroyer", "#ff476d", 118000],
-    [1200, "The Absolute One", "#97edff", 235000]
+    [1200, "The Absolute One", "#f1f3f5", 235000]
   ],
+  "heroPrices": { "vanguard": 0, "aegis": 1500, "kage": 1500 },
+  "weapons": {
+    "pulse": {
+      "name": "Pulse Blaster",
+      "speed": 690,
+      "range": 485,
+      "rate": 3.6,
+      "damage": 18,
+      "arc": 0,
+      "color": "#51faff",
+      "sound": [850, 165, 0.095]
+    },
+    "silver": {
+      "name": "Silver Greatsword",
+      "speed": 0,
+      "range": 136,
+      "rate": 1.55,
+      "damage": 51,
+      "arc": 2.76,
+      "color": "#cfeaff",
+      "sound": [360, 60, 0.24]
+    },
+    "shadow": {
+      "name": "Shadow Kunai",
+      "speed": 940,
+      "range": 485,
+      "rate": 4.3,
+      "damage": 14,
+      "arc": 0,
+      "color": "#c68aff",
+      "sound": [1650, 490, 0.065]
+    }
+  },
   "prices": {
     "hole": 500,
     "dragon": 600,
@@ -127,7 +160,7 @@
     ],
     "rate": [
       "Bullet Overdrive",
-      "Rapid triple volleys pierce up to four enemies."
+      "Triple piercing volleys (+35% attack speed) or empowered sword swings (+20%) for 1.2s every 4.5s."
     ],
     "speed": [
       "Phantom Velocity",
@@ -172,15 +205,15 @@
     "#359cff",
     "#ad57ff"
   ],
-  "spectrum": [
-    "#ff575e",
-    "#ffaa42",
-    "#ffe852",
-    "#64ff84",
-    "#54f6ff",
-    "#729dff",
-    "#ae73ff",
-    "#ff74d5"
+  "platinum": [
+    "#ffffff",
+    "#f1f3f5",
+    "#b8bec6",
+    "#858c95",
+    "#50565e",
+    "#d9dde2",
+    "#ffffff",
+    "#b8bec6"
   ],
   "weights": [55, 25, 15, 5]
 }

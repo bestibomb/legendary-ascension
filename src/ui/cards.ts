@@ -20,9 +20,7 @@ export function track(k: string, offer = false, fresh = false) {
     Array.from(
       { length: 10 },
       (_, i) =>
-        '<i style="--h:' +
-        i * 33 +
-        ";--delay:-" +
+        '<i style="--delay:-' +
         i * 0.23 +
         's" class="' +
         (i < n
@@ -54,7 +52,7 @@ export function kit(fresh?: string) {
         '">' +
         icon(k) +
         "<div>" +
-        (lg ? '<span class="rain stamp">LEGENDARY</span>' : "") +
+        (lg ? '<span class="chrome stamp">LEGENDARY</span>' : "") +
         "<b>" +
         nameOf(k) +
         "</b>" +
@@ -130,7 +128,7 @@ export function card(k: string, i: number) {
     "</kbd>" +
     preview +
     '<strong class="' +
-    (lg ? "rain" : "") +
+    (lg ? "chrome" : "") +
     '">' +
     label +
     "</strong><h2>" +

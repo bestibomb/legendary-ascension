@@ -5,6 +5,7 @@ uniform vec2 viewport;
 uniform vec4 lens;
 uniform float time;
 uniform float detail;
+uniform float chrome;
 void main(){
  vec2 uv=outTexCoord;
  vec2 p=(uv*viewport-lens.xy)/lens.z;
@@ -32,5 +33,5 @@ void main(){
    rim*=fall;
  }
  vec4 col=texture2D(uMainSampler,uv);
- gl_FragColor=vec4(col.rgb+(lens.w>2.5?vec3(1.,.34,.04):vec3(.45,.32,1.))*rim,col.a);
+ gl_FragColor=vec4(col.rgb+mix(lens.w>2.5?vec3(1.,.34,.04):vec3(.45,.32,1.),vec3(.95,.97,1.),chrome)*rim,col.a);
 }

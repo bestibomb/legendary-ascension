@@ -1,3 +1,4 @@
+import { reward } from "../equipment/rewards";
 import { ambience } from "./ambience";
 import { active as w, loadout, randomSeed } from "./registry";
 import { S } from "../game/state";
@@ -117,6 +118,7 @@ export function climateStep() {
     const before = S.earned;
     award(w.bonus);
     S.p.xp += Math.ceil(need() * (w.id === "sky" ? 0.85 : 0.5));
+    reward("event");
     announce(w.event + " · +XP · +" + (S.earned - before) + " CC");
   }
   const safe = !w.timeline.some(([s]) => s >= t && s < t + w.duration + 9);

@@ -4,9 +4,15 @@ const pool: Particle[] = [];
 export function recycle(p: Particle) {
   if (pool.length < 360) pool.push(p);
 }
-export function burst(x: number, y: number, col: string, n = 8) {
+export function burst(
+  x: number,
+  y: number,
+  col: string,
+  n = 8,
+  angle?: number,
+) {
   for (let i = 0; i < n && S.fx.length < 360; i++) {
-    const a = rand(0, tau),
+    const a = angle == null ? rand(0, tau) : angle + rand(-0.85, 0.85),
       v = rand(45, 235);
     const p = pool.pop() ?? ({} as Particle);
     p.x = x;

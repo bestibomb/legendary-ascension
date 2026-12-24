@@ -1,3 +1,18 @@
+import { equipmentLab } from "../equipment/ui";
+import {
+  roster,
+  heroes,
+  weapons,
+  rateFor,
+  mods,
+  critical,
+  resistance,
+  weapon,
+} from "../heroes/registry";
+import { heroPreview, comparison } from "../heroes/panel";
+import { speed, fireRate, damage, xpFactor } from "../abilities/balance";
+import { spawn } from "../enemies/roster";
+import { fx } from "../render/quality";
 import { worldLab } from "../worlds/lab";
 import { resetClimate } from "../worlds/environment";
 import { resetQuality } from "../render/quality";
@@ -36,6 +51,101 @@ export function initDev() {
   );
   $("devTime").innerHTML = options(times, times.map(clock));
   let paused = false;
+  const lab = document.createElement("details");
+  lab.id = "heroLab";
+  lab.innerHTML =
+    '<summary>Heroes · Armi e DPS</summary><div><select aria-label="Eroe" id="testHero">' +
+    options(
+      roster,
+      roster.map((k) => heroes[k].name),
+    ) +
+    '</select><label><input id="passives" type="checkbox" checked> Passivi</label><label><input type="checkbox" id="geometry"> Aree e traiettorie</label></div><div><button id="allHeroes">Sblocca eroi</button><button id="testStart">Seleziona e avvia</button><button id="testWeapon">Anteprima arma</button></div><p id="effective"></p><section id="compare"></section><p id="damageTable"></p><p>Le scelte si applicano alla nuova prova. La prova in arena riparte da zero con un bersaglio fermo a 120 px.</p>';
+  $("devInfo").after(lab);
+  const pick = $("testHero") as HTMLSelectElement,
+    passives = $("passives") as HTMLInputElement,
+    geometry = $("geometry") as HTMLInputElement;
+  const samples = new Map<string, string>();
+  function refresh() {
+    const id = pick.value as HeroId,
+      w = weapons[heroes[id].weapon];
+    $("compare").innerHTML = comparison(id, passives.checked);
+    $("effective").textContent =
+      w.name +
+      " · " +
+      w.damage +
+      " danni · " +
+      rateFor(id, 0, passives.checked).toFixed(2) +
+      " attacchi/s";
+    if (S.mode === "pause") {
+      const p = S.p;
+      $("effective").textContent +=
+        " | Run " +
+        heroes[p.hero].name +
+        " · " +
+        p.max +
+        " HP · " +
+        speed().toFixed(1) +
+        " px/s · " +
+        damage() +
+        " danni · " +
+        fireRate().toFixed(2) +
+        "/s · crit " +
+        Math.round(critical(true) * 100) +
+        "% · res " +
+        Math.round(resistance() * 100) +
+        "% · area ×" +
+        mods().area +
+        " · XP ×" +
+        xpFactor().toFixed(2) +
+        " · proiettile " +
+        Math.round(weapon().speed * mods().projectile) +
+        " px/s · DPS " +
+        (p.dealt / Math.max(1, S.time)).toFixed(1);
+    }
+    $("damageTable").textContent =
+      "DPS prova 10 s · " +
+      ([...samples.values()].join(" / ") || "Nessuna misura");
+  }
+  pick.onchange = refresh;
+  passives.onchange = () => {
+    S.dev!.disablePassives = !passives.checked;
+    refresh();
+  };
+  geometry.onchange = () => {
+    fx.boxes = geometry.checked;
+    ($("toggle4") as HTMLInputElement).checked = fx.boxes;
+    S.dirty = true;
+  };
+  $("allHeroes").onclick = () => {
+    S.dev!.heroes = roster.slice();
+    info();
+    $("devInfo").textContent += " Eroi sbloccati.";
+  };
+  function useHero() {
+    const id = pick.value as HeroId;
+    if (!S.dev!.heroes.includes(id)) S.dev!.heroes.push(id);
+    S.dev!.selectedHero = id;
+  }
+  $("testStart").onclick = () => {
+    useHero();
+    run(() => {}, true);
+  };
+  $("testWeapon").onclick = () => {
+    if (S.mode === "home") {
+      heroPreview(pick.value as HeroId);
+      return;
+    }
+    useHero();
+    run(() => {
+      S.enemies = [];
+      S.spawnIn = Infinity;
+      const dummy = spawn(1, 120, 0);
+      dummy.hp = dummy.max = 1e7;
+      dummy.fixed = { x: 120, y: 0 };
+      S.dev!.benchmark = true;
+    }, true);
+  };
+
   function info() {
     balance();
     $("devInfo").textContent =
@@ -47,13 +157,30 @@ export function initDev() {
   $("devOpen").onclick = () => {
     if (!S.dev)
       S.dev = {
+        heroes: progress.heroes.slice(),
+        selectedHero: progress.selectedHero,
         abilities: progress.abilities.slice(),
         evolutions: progress.evolutions.slice(),
         coins: 0,
         god: false,
       };
+    pick.value = S.dev.selectedHero;
+    passives.checked = !S.dev.disablePassives;
+    geometry.checked = fx.boxes;
+    $("testWeapon").textContent =
+      S.mode === "home" ? "Anteprima arma" : "Prova DPS 10 s";
+    if (S.dev.benchmark && S.time >= 10) {
+      const label = heroes[S.p.hero].name + (S.p.passives ? "" : " (base)");
+      samples.set(label, label + " " + (S.p.dealt / 10).toFixed(1));
+      S.dev.benchmark = false;
+      S.spawnIn = 0.8;
+      S.enemies = [];
+    }
     paused = S.mode === "play";
     if (paused) pause();
+    refresh();
+    $("sampleEvo").textContent =
+      S.mode === "home" ? "Chrome Ascension" : "Evolvi in arena";
     info();
     $("devPanel").showModal();
   };
@@ -65,6 +192,7 @@ export function initDev() {
   $("devReset").onclick = () => {
     paused = false;
     S.dev = null;
+    samples.clear();
     resetQuality();
     S.testRun = false;
     $("devPanel").close();
@@ -72,6 +200,7 @@ export function initDev() {
     balance();
   };
   $("devAll").onclick = () => {
+    S.dev!.heroes = roster.slice();
     S.dev!.abilities = Object.keys(legends);
     S.dev!.evolutions = Object.keys(forms);
     info();
@@ -104,6 +233,7 @@ export function initDev() {
     S.shots = [];
     S.arcs = [];
     S.rings = [];
+    S.p.swing = undefined;
     S.p.zap = S.p.fire = S.p.pulse = 0;
     S.ready = {};
     S.p.sprint = 0;
@@ -116,6 +246,7 @@ export function initDev() {
     });
   initLab(run, clearPowers);
   worldLab(run);
+  equipmentLab(run, () => $("relics").click());
   function apply(only: boolean) {
     run(() => {
       clearPowers();
@@ -138,6 +269,8 @@ export function initDev() {
     });
   $("jump").onclick = () =>
     run(() => {
+      S.p.swing = undefined;
+      S.p.attacked = S.p.healAt = S.p.hurtAt = -10;
       S.time = +$("devTime").value;
       S.tick = S.time * 60;
       resetClimate();

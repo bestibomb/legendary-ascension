@@ -1,3 +1,5 @@
+import { display, recheck } from "../game/display";
+import { loseFocus } from "../ui/input";
 import { Lens } from "../render/lens";
 import { meter } from "../ui/graphics";
 import { adapt, fx, particleStride } from "../render/quality";
@@ -28,6 +30,18 @@ export class ArenaScene extends Phaser.Scene {
         console.warn("Canvas VFX fallback", error);
       }
     }
+    if (S.nativeParticles) {
+      const gl = (this.game.renderer as Phaser.Renderer.WebGL.WebGLRenderer).gl;
+      display.gpu = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+      this.game.canvas.addEventListener("webglcontextlost", (event) => {
+        event.preventDefault();
+        loseFocus();
+      });
+      this.game.canvas.addEventListener("webglcontextrestored", () => {
+        S.dirty = true;
+        recheck();
+      });
+    }
     setup();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       if (this.lens)
@@ -52,23 +66,10 @@ export class ArenaScene extends Phaser.Scene {
       S.ctx = this.layer.context;
       S.dirty = true;
     }
-    adapt(delta);
-    const interval = 1000 / fx.fps;
-    const paint = S.dirty || now + 0.4 >= this.nextPaint;
-    if (paint) {
-      this.nextPaint =
-        now - this.nextPaint > interval
-          ? now + interval
-          : this.nextPaint + interval;
-      meter(this.lastPaint ? now - this.lastPaint : delta);
-      this.lastPaint = now;
-    }
-    const draw =
-      S.dirty ||
-      S.mode === "play" ||
-      (S.mode === "home" && !document.querySelector("dialog[open]"));
-    frame(now, delta, paint);
-    if (!draw || !paint) return;
+    frame(now, delta, () => this.upload());
+    meter(delta);
+  }
+  private upload() {
     this.layer.refresh();
     this.lens?.apply(this.plane);
     let count = 0;

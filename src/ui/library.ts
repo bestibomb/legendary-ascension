@@ -1,3 +1,5 @@
+import { rateBonus } from "../heroes/registry";
+import { maximum, size, critical, mods } from "../heroes/registry";
 import {
   fireRate,
   power,
@@ -16,33 +18,33 @@ import { $, icon } from "./dom";
 import { renderShop } from "./../shop/store";
 export const entries: Record<string, Entry> = {
   rate: [
-    "Cadenza dei proiettili automatici.",
-    "Colpi/s",
-    (n) => [fireRate(n)],
-    "Raffiche triple rapide con perforazione fino a quattro bersagli.",
+    "Cadenza dell’arma dell’eroe selezionato.",
+    "Bonus %|Colpi/s",
+    (n) => [rateBonus().level * n, fireRate(n)],
+    "Ogni 4,5 s per 1,2 s: raffiche triple perforanti (+35% cadenza) o fendenti potenziati (+20% cadenza).",
   ],
   speed: [
     "Velocità di movimento del personaggio.",
     "Pixel/s",
-    (n) => [217 + 15 * n],
+    (n) => [(217 + 15 * n) * mods().move],
     "Scatti periodici lasciano una scia che danneggia i nemici.",
   ],
   power: [
-    "Bonus ai proiettili automatici. La probabilità include il 9% di base.",
+    "Bonus all’arma iniziale. La probabilità include il 9% di base e i passivi.",
     "Danno extra|Critico",
-    (n) => ["+" + 7 * n, 9 + 2 * n + "%"],
-    "Esplosioni di 90 px e danni critici tripli.",
+    (n) => ["+" + 7 * n, Math.round(critical(true, n) * 100) + "%"],
+    "Esplosioni di raggio base 90 px e danni critici tripli.",
   ],
   magnet: [
     "Attira gemme lontane e aumenta gli XP raccolti.",
     "Raggio (px)|XP extra",
     (n) => [118 + 28 * n, "+" + 10 * n + "%"],
-    "Ogni 12 s richiama tutte le gemme. Gli XP totali salgono al 250%.",
+    "Ogni 12 s richiama tutte le gemme. Il moltiplicatore XP sale al 250% prima dei passivi.",
   ],
   blade: [
     "Lame rotanti che colpiscono al contatto.",
     "Lame|Danno|Orbita (px)|Rad/s",
-    (n) => [n, 20 + 4 * n, 60 + 6 * n, 4.4 + 0.22 * n],
+    (n) => [n, 20 + 4 * n, size(60 + 6 * n), 4.4 + 0.22 * n],
     "Aggiunge sette lame su un secondo anello controrotante.",
   ],
   regen: [
@@ -52,10 +54,10 @@ export const entries: Record<string, Entry> = {
     "Rigenerazione doppia, impulsi curativi e un salvataggio dalla morte per partita.",
   ],
   vitality: [
-    "Ogni livello ripristina anche 10 HP.",
+    "Ogni livello ripristina gli HP aggiunti.",
     "HP massimi",
-    (n) => [100 + 10 * n],
-    "Altri 60 HP, resistenza del 18% e scudo temporaneo periodico.",
+    (n) => [maximum(n, false)],
+    "Altri 60 HP base, resistenza del 18% e scudo temporaneo periodico.",
   ],
   bolt: [
     "Scariche elettriche che saltano da un bersaglio al successivo.",
@@ -66,13 +68,13 @@ export const entries: Record<string, Entry> = {
   nova: [
     "Onda di energia a espansione radiale.",
     "Danno|Raggio (px)|Pausa (s)",
-    (n) => [24 + n * 14, 126 + 19 * n, 3.12 - 0.13 * n],
+    (n) => [24 + n * 14, size(126 + 19 * n), 3.12 - 0.13 * n],
     "Tre onde successive e una detonazione centrale.",
   ],
   hole: [
     "Una singolarità attira e danneggia i nemici prima di esplodere.",
     "Potenza|Raggio (px)|Durata (s)|Pausa (s)",
-    (n) => [power(n), 126 + 16 * n, 1.6 + 0.12 * n, 6 - 0.18 * n],
+    (n) => [power(n), size(126 + 16 * n), 1.6 + 0.12 * n, 6 - 0.18 * n],
     "L’onda finale raggiunge il 170% del raggio e infligge danni devastanti.",
   ],
   dragon: [
@@ -80,7 +82,7 @@ export const entries: Record<string, Entry> = {
     "Potenza|Portata (px)|Orbita (px)|Pausa (s)",
     (n) => [
       power(n),
-      170 * dragonScale(n),
+      size(170 * dragonScale(n)),
       54 * dragonScale(n),
       1.55 - 0.08 * n,
     ],
@@ -103,17 +105,17 @@ export const entries: Record<string, Entry> = {
     (n) => [
       power(n),
       tier(n) + 2 + (n === 10 ? 5 : 0),
-      55 + n * 6,
+      size(55 + n * 6),
       6 - 0.25 * n,
     ],
-    "Pioggia di meteore con impatto finale di 260 px.",
+    "Pioggia di meteore con impatto finale di 260 px base.",
   ],
   chrono: [
     "Rallenta nemici e proiettili ostili. I boss resistono parzialmente.",
     "Riduzione|Raggio (px)|Durata (s)|Pausa (s)",
     (n) => [
       +(slow(n) * 100).toFixed(1) + "%",
-      150 + n * 24,
+      size(150 + n * 24),
       1.4 + n * 0.23,
       9 - 0.28 * n,
     ],
@@ -131,7 +133,7 @@ export const entries: Record<string, Entry> = {
     (n) => [
       power(n),
       n === 10 ? 6 : tier(n) + 1,
-      200 + 22 * n,
+      size(200 + 22 * n),
       1.75 + 0.21 * n,
     ],
     "Sei raggi e una scarica direzionale finale.",
@@ -141,7 +143,7 @@ export const entries: Record<string, Entry> = {
     "Danno|Raggio (px)|Congelamento|Pausa (s)",
     (n) => [
       power(n),
-      108 + 18 * n,
+      size(108 + 18 * n),
       14 + n * 6 + "%",
       n === 10 ? 0.55 : 3 - 0.14 * n,
     ],
@@ -152,7 +154,7 @@ export const entries: Record<string, Entry> = {
     "Danno|Raggio (px)|Carica/colpo|Onde",
     (n) => [
       3 * power(n),
-      170 + n * 21,
+      size(170 + n * 21),
       0.48 + 0.12 * n,
       n === 10 ? 3 : n >= 5 ? 2 : 1,
     ],
@@ -181,7 +183,7 @@ export function readEntry(k: string) {
     '">' +
     icon(k) +
     '<span class="' +
-    (r === 3 ? "rain" : "") +
+    (r === 3 ? "chrome" : "") +
     '">' +
     upgrades[k][0] +
     '</span></h2><p><b style="color:' +
@@ -211,11 +213,14 @@ export function readEntry(k: string) {
     (r === 3
       ? "EVOLUZIONE AUTOMATICA · LIV. 10"
       : "CARTA ASCENSION · DOPO IL LIV. 10") +
-    '</small><strong class="rain">' +
+    '</small><strong class="chrome">' +
     (legends[k]?.[2] || forms[k][0]) +
     "</strong><p>" +
     evo +
     "</p></section>";
+  $("page")
+    .querySelector("b")!
+    .classList.toggle("chrome", r === 3);
   $("page").scrollTop = 0;
 }
 export function openMenu(shop: boolean) {
@@ -247,6 +252,9 @@ export function openMenu(shop: boolean) {
         "</button>";
     }
     $("library").innerHTML = html;
+    $("library")
+      .querySelectorAll("button")
+      .forEach((b) => b.classList.toggle("chrome", rankBase(b.value) === 3));
     readEntry("rate");
   }
   $("overlay").showModal();
