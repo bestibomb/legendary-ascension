@@ -48,24 +48,25 @@
       "sound": [1650, 490, 0.065]
     }
   },
+  "starterBonus": { "interval": 50, "limit": 1000, "coins": 50 },
   "prices": {
-    "hole": 500,
-    "dragon": 600,
-    "thunder": 650,
-    "meteor": 750,
-    "chrono": 800,
-    "ghost": 850,
-    "laser": 900,
-    "frost": 950,
-    "atom": 1000,
-    "star": 1200,
-    "rate": 400,
-    "speed": 400,
-    "blade": 550,
-    "regen": 650,
-    "vitality": 650,
-    "bolt": 750,
-    "nova": 800
+    "ghost": 2000,
+    "frost": 2500,
+    "dragon": 3000,
+    "atom": 3500,
+    "meteor": 4000,
+    "laser": 4500,
+    "chrono": 5000,
+    "star": 6000,
+    "thunder": 7500,
+    "hole": 7500,
+    "rate": 1000,
+    "speed": 1000,
+    "vitality": 1500,
+    "regen": 1750,
+    "blade": 2000,
+    "nova": 2500,
+    "bolt": 3000
   },
   "legends": {
     "hole": [
@@ -217,3 +218,4 @@
   ],
   "weights": [55, 25, 15, 5]
 }
+
