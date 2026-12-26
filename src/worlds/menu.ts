@@ -11,6 +11,7 @@ import { $ } from "../ui/dom";
 export function initAtlas() {
   const dialog = document.createElement("dialog");
   dialog.id = "atlas";
+  dialog.setAttribute("aria-label", "Worlds");
   document.body.append(dialog);
   const update = () =>
     ($("route").textContent = heroes[loadout.hero] + " · " + active.name);
@@ -18,7 +19,8 @@ export function initAtlas() {
   let index = 0,
     hero = 0,
     frame = 0;
-  function show() {
+  function show(fromHero = false) {
+    const offset = dialog.scrollTop;
     const w = worlds[index],
       stats = progress.worlds[w.id],
       open = stats.open || (!!S.dev && loadout.unlocked);
@@ -40,7 +42,7 @@ export function initAtlas() {
  <p>${w.units.map((u) => u.name).join("　·　") || "Original enemy roster"}<br>Final boss　<b>${w.boss}</b></p>
  <small>${stats.clears ? "CLEARED ×" + stats.clears : "UNCLEARED"}　·　BEST ${clock(stats.best)}　·　${stats.bosses} BOSSES</small>
  <p>${requirements || "Available by default"}${w.first && !stats.claimed ? "　·　First clear +" + w.first + " CC" : ""}</p>
- <footer>${heroes.map((name, i) => `<button data-hero="${i}" ${account().heroes.includes(roster[i]) ? "" : "disabled"} aria-pressed="${hero === i}">${name}</button>`).join("")}</footer>
+ <footer>${heroes.map((name, i) => `<button data-hero="${i}" ${account().heroes.includes(roster[i]) ? "" : "disabled"} aria-pressed="${hero === i}">${name}${account().heroes.includes(roster[i]) ? "" : "<small>Shop</small>"}</button>`).join("")}</footer>
  <p>${cast[roster[hero]].description}</p>
  <button id="chooseWorld" ${open ? "" : "disabled"}>${open ? "SELECT" : "LOCKED"}</button></div></article></section>`;
     dialog
@@ -57,12 +59,20 @@ export function initAtlas() {
       (b, i) =>
         (b.onclick = () => {
           hero = i;
-          show();
+          show(true);
         }),
     );
-    dialog
-      .querySelector("[aria-pressed=true]")
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const selected = dialog.querySelector<HTMLElement>(
+      "nav [aria-pressed=true]",
+    )!;
+    const nav = selected.parentElement!;
+    nav.scrollLeft =
+      selected.offsetLeft - (nav.clientWidth - selected.offsetWidth) / 2;
+    dialog.scrollTop = fromHero ? offset : 0;
+    (fromHero
+      ? dialog.querySelector<HTMLElement>("footer [aria-pressed=true]")!
+      : selected
+    ).focus({ preventScroll: true });
     $("chooseWorld").onclick = () => {
       if (!open) return;
       selectWorld(w);

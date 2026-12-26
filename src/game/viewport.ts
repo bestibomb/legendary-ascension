@@ -46,6 +46,7 @@ export function resize() {
   });
   const root = document.body;
   root.classList.toggle("mobile", mobile);
+  root.classList.toggle("verticalMenu", S.W <= S.H);
   root.classList.toggle("compact", mobile || S.W < 740 || S.H < 510);
   root.classList.toggle("narrow", S.W < 620);
   root.classList.toggle("short", S.H < 510);

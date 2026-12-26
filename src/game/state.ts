@@ -6,10 +6,6 @@ export class Runtime {
   dpr!: number;
   scale!: number;
   sky!: HTMLCanvasElement | null;
-  art!: HTMLCanvasElement;
-  ax!: number;
-  ay!: number;
-  az!: number;
   mode: Mode = "home";
   dirty: boolean = true;
   ac!: AudioContext;

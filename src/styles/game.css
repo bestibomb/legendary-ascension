@@ -118,27 +118,6 @@ kbd {
   border-color: var(--ice);
   color: var(--ice);
 }
-#home {
-  position: absolute;
-  left: 10%;
-  top: 50%;
-  transform: translateY(-47%);
-  font-size: min(1.24vw, 2.1vh);
-  animation: appear 0.38s ease-out;
-}
-#logo {
-  width: 30em;
-  height: 17.2em;
-  margin-left: -0.6em;
-}
-#home p {
-  margin: 1em 0 1.75em;
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  text-shadow: 0 2px 6px #090517;
-  color: #ede9ff;
-  font-size: 1.1em;
-}
 .action {
   position: relative;
   background: var(--ice);
@@ -174,17 +153,6 @@ kbd {
   padding: 0.26em 0.4em;
   margin-left: 0.55em;
 }
-.controls {
-  margin-top: 2.5em;
-  display: flex;
-  align-items: center;
-  gap: 0.44em;
-  font-size: 0.94em;
-  color: #e3ddff;
-  font-weight: 600;
-  white-space: nowrap;
-  text-shadow: 0 1px 5px black;
-}
 kbd {
   height: 1.85em;
   min-width: 1.85em;
@@ -195,20 +163,8 @@ kbd {
   box-shadow: 0 2px #524876;
   font-size: 0.91em;
 }
-.controls span {
-  margin: 0 0.25em;
-}
-.controls i {
-  height: 1.2em;
-  width: 1px;
-  background: #8882b6;
-  margin: 0 0.7em;
-}
-.controls .icon {
-  color: var(--ice);
-}
 #hud {
-  background: linear-gradient(#08061ecc, transparent 24%);
+  background: linear-gradient(#0b0d12cc, transparent 24%);
   position: absolute;
   top: 0;
   width: 100%;
@@ -441,19 +397,6 @@ h1 {
   color: #d4cbf4;
 }
 @media (max-aspect-ratio: 1/1) {
-  #home {
-    font-size: min(2.35vw, 1.45vh);
-    top: 33%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    text-align: center;
-  }
-  #home .action {
-    margin: auto;
-  }
-  .controls {
-    justify-content: center;
-  }
   #record {
     font-size: 13px;
     gap: 6px;
@@ -494,18 +437,6 @@ h1 {
     width: 35vw;
   }
 }
-
-#home:before {
-  content: "✦  LEGENDARY ASCENSION  ✦";
-  display: block;
-  color: #ffdc81;
-  font:
-    bold 0.96em Consolas,
-    monospace;
-  letter-spacing: 0.18em;
-  margin: 0 0 0.7em 1em;
-  text-shadow: 0 0 10px #ff5489;
-}
 #effects {
   font: bold 14px Consolas;
   width: auto;
@@ -518,7 +449,7 @@ h1 {
   width: min(28vw, 360px);
 }
 .unit {
-  background: #0b0826cb;
+  background: #0b0d12cb;
   border-left: 2px solid var(--c);
   padding: 4px;
   font: bold 12px Arial;
@@ -954,44 +885,6 @@ h1 {
     max-width: 100%;
   }
 }
-
-#home {
-  transform: translateY(-49%);
-}
-#home p {
-  margin: 0.65em 0 1.2em;
-}
-#play {
-  width: 15.6em;
-}
-#homeNav {
-  display: flex;
-  gap: 0.8em;
-  margin-top: 1.55em;
-}
-#homeNav button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55em;
-  width: 12.08em;
-  height: 3.1em;
-  background: linear-gradient(#2c2154, #150f36);
-  border: 1px solid #947adb;
-  border-radius: 5px;
-  box-shadow: 0 3px #442889;
-  font: bold 1em Consolas;
-  letter-spacing: 0.07em;
-}
-#homeNav .icon {
-  color: #d698ff;
-}
-#homeNav #shop .icon {
-  color: #ffcb64;
-}
-.controls {
-  margin-top: 1.65em;
-}
 dialog {
   background: #100d29;
   color: white;
@@ -1040,6 +933,7 @@ dialog header small {
   padding: 10px;
 }
 #library button {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1161,14 +1055,6 @@ dialog header small {
     #130927 calc(25% - 2px) 25%
   );
 }
-@media (max-aspect-ratio: 1/1) {
-  #home {
-    transform: translate(-50%, -50%);
-  }
-  #homeNav {
-    justify-content: center;
-  }
-}
 @media (max-width: 680px) {
   #book {
     grid-template-columns: 1fr;
@@ -1204,10 +1090,6 @@ dialog header small {
   color: var(--c);
   margin: 0;
   filter: drop-shadow(0 0 10px var(--c));
-}
-#shop {
-  border-color: #b8bec6 !important;
-  background: linear-gradient(110deg, #50565e, #111317) !important;
 }
 .cash {
   color: #ffdc79;
@@ -1557,8 +1439,7 @@ dialog header small {
 
 /* Chrome */
 :is(#page, #library) .chrome,
-body:is([data-mode="reward"], [data-mode="victory"]) :is(#heading, #label),
-#home:before {
+body:is([data-mode="reward"], [data-mode="victory"]) :is(#heading, #label) {
   background: var(--metal) 0 center/200% auto;
   background-clip: text;
   color: transparent !important;
@@ -1598,7 +1479,6 @@ body:is([data-mode="reward"], [data-mode="victory"]) :is(#heading, #label),
 }
 #soon .legend .icon,
 .legend .icon,
-#homeNav #shop .icon,
 .legend .mini {
   color: #f1f3f5;
   filter: grayscale(1) drop-shadow(0 2px 3px #111317);
@@ -1947,24 +1827,6 @@ dialog header {
   font-size: 10px;
   margin: 1px;
 }
-.compact .controls,
-.compact #play small {
-  display: none;
-}
-.compact #home p {
-  font-size: 13px;
-}
-.compact #homeNav button {
-  font-size: 13px;
-  width: 11em;
-}
-.compact #play {
-  font-size: 18px;
-  width: 16.5em;
-}
-.compact #homeNav {
-  gap: 8px;
-}
 .compact #modal {
   padding: var(--top) var(--right) var(--bottom) var(--left);
   z-index: 7;
@@ -2040,40 +1902,6 @@ dialog header {
   left: 50%;
   transform: translateX(-50%);
   font-size: 10px;
-}
-.short #home {
-  left: var(--left);
-  top: 55%;
-  transform: translateY(-50%);
-}
-.short #logo {
-  width: 210px;
-  height: auto;
-  margin: auto;
-}
-.short #home p,
-.short #home:before {
-  display: none;
-}
-.short #homeNav {
-  margin-top: 8px;
-}
-.narrow #home {
-  left: 50%;
-  top: 38%;
-  transform: translate(-50%, -50%);
-  text-align: center;
-}
-.narrow:not(.short) #logo {
-  width: min(76vw, 310px);
-  height: auto;
-  margin: auto;
-}
-.narrow #homeNav {
-  justify-content: center;
-}
-.narrow #play {
-  margin: auto;
 }
 .narrow #record {
   width: 45%;
@@ -2205,9 +2033,6 @@ body {
     #fff
   );
 }
-#home:before {
-  font-size: max(11px, 0.96em);
-}
 .compact #cards .legend:before {
   display: none;
 }
@@ -2246,15 +2071,6 @@ body {
 }
 .short #devPanel main > div {
   margin: 10px 0;
-}
-.narrow #home {
-  max-width: 96%;
-}
-.narrow #homeNav button {
-  width: calc(50% - 4px);
-}
-.narrow #play {
-  max-width: 100%;
 }
 .narrow #record {
   height: auto;
@@ -2541,10 +2357,6 @@ body[data-mode="victory"] #menu {
 #notice .chrome.evoTint,
 .legendFlash.chrome.evoTint {
   filter: drop-shadow(0 0 6px #9c40ee);
-}
-#route {
-  color: var(--ice);
-  letter-spacing: 0.07em;
 }
 #atlas {
   overflow: auto;

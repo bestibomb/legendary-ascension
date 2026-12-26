@@ -1,21 +1,3 @@
-body #home #homeNav {
-  display: flex;
-  flex-wrap: wrap;
-  width: min(94vw, 48em);
-  justify-content: center;
-  margin-inline: auto;
-  gap: 0.55em;
-}
-body #home #homeNav button {
-  width: auto;
-  padding: 0 1em;
-  min-height: 40px;
-}
-body #home #homeNav #relics {
-  background: linear-gradient(115deg, #231741, #402e61);
-  border-color: #e4c389;
-  color: #ffe4a0;
-}
 #vault {
   width: min(1080px, 96vw);
   height: min(740px, 94dvh);
@@ -332,16 +314,6 @@ body #home #homeNav #relics {
     height: 52px;
     float: right;
     margin: 0;
-  }
-  body.short #home #homeNav {
-    width: 100%;
-    gap: 5px;
-  }
-  body.short #home #homeNav button {
-    padding: 3px 7px;
-    min-height: 34px;
-    height: 34px;
-    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
