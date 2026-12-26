@@ -5,7 +5,8 @@ import { isHero } from "../heroes/registry";
 import { selectHero } from "../save/profile";
 import { initAtlas } from "../worlds/menu";
 import { initGraphics } from "../ui/graphics";
-import { icon, $, paths } from "./../ui/dom";
+import { initMenu, confirmPurchase } from "../ui/menu";
+import { icon, $ } from "./../ui/dom";
 import { drawLogo } from "./../render/title";
 import { resize } from "./viewport";
 import { S } from "./state";
@@ -46,11 +47,7 @@ export function setup() {
     S.forever = true;
     advance();
   };
-  paths.shop =
-    "M2 1h12l2 5-2 2-2-2-2 2-2-2-2 2-2-2-2 2-2-2zm0 8h2v4h3V9h7v6H2Z";
-  paths.book = "M0 2h6l2 2 2-2h6v11h-6l-2 2-2-2H0zm2 2v7h4V4zm8 0v7h4V4Z";
-  $("catalog").innerHTML = icon("book") + " ABILITÀ";
-  $("shop").innerHTML = icon("shop") + " SHOP";
+  initMenu();
   S.best = progress.best;
   $("best").textContent = clock(S.best);
   addEventListener("pagehide", flushRun);
@@ -61,21 +58,32 @@ export function setup() {
   balance();
   let boughtAt = -Infinity;
   $("soon").onclick = (e) => {
-    let d = (e.target as HTMLElement).dataset;
+    const button = (e.target as HTMLElement).closest("button");
+    if (!button) return;
+    const d = button.dataset;
     if (d.tab != null) {
       S.category = +d.tab;
       renderShop();
       $("shelf").scrollTop = 0;
+      document
+        .querySelector<HTMLElement>("#tabs .selected")
+        ?.focus({ preventScroll: true });
     }
     if ((d.buy || d.select) && performance.now() - boughtAt < 300) return;
     if (isHero(d.select) && selectHero(d.select)) {
       balance();
       renderShop();
+      $("tile-" + d.select)
+        .querySelector<HTMLElement>("[data-hero]")
+        ?.focus({ preventScroll: true });
     }
     if (isHero(d.hero)) heroPreview(d.hero);
     if (d.buy) {
-      boughtAt = performance.now();
-      purchase(d.buy);
+      const key = d.buy;
+      confirmPurchase(key, () => {
+        boughtAt = performance.now();
+        purchase(key);
+      });
     }
     if (d.demo && S.mode === "home") preview(d.demo, 1, false);
   };
@@ -121,10 +129,7 @@ export function setup() {
   };
   $("closeMenu").onclick = () => $("overlay").close();
   $("play").onclick = start;
-  $("audio").onclick = () => {
-    mute();
-    $("audio").blur();
-  };
+  $("audio").onclick = mute;
   $("pause").onclick = pause;
   $("resume").onclick = () =>
     S.mode === "over" || S.mode === "victory" ? start() : pause();
@@ -135,13 +140,7 @@ export function setup() {
     state("home");
   };
   addEventListener("keydown", (e) => {
-    if (
-      document.querySelector("#graphics[open],#atlas[open],#vault[open]") ||
-      $("overlay").open ||
-      $("devPanel").open ||
-      S.demo
-    )
-      return;
+    if (document.querySelector("dialog[open]") || S.demo) return;
     if (e.ctrlKey || e.altKey || e.metaKey) return;
     let k = e.code;
     if (k.startsWith("Arrow")) e.preventDefault();

@@ -2,6 +2,7 @@ import "./styles/heroes.css";
 import Phaser from "phaser";
 import { ArenaScene } from "./scenes/ArenaScene";
 import { pace, recheck } from "./game/display";
+import "./styles/chrome.css";
 document.addEventListener("visibilitychange", recheck);
 window.addEventListener("resize", recheck);
 function watchDisplay() {

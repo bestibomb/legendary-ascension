@@ -2,6 +2,16 @@
 
 Survive a 20-minute run, defeat eight bosses and take your build into Endless mode. Pick from 19 abilities, upgrade each through ten levels and unlock their legendary forms. The shop lets you try an ability before spending coins.
 
+## Dark Chrome interface
+
+Choose **Heroes** and **Worlds** before pressing **Play**. The caption beneath the character shows the active loadout and arena. **Statistiche** reads the existing profile and shows best times, boss defeats and clears per world. **FX** opens graphics and touch settings. On smaller screens, swipe the world list or ability names horizontally.
+
+Use Tab and Shift+Tab to move between controls, Enter or Space to activate the focused button, and Escape to dismiss the top dialog. In the shop, check the item and Cosmic Coin price before choosing **Acquista**. Escape or **Annulla** leaves the balance unchanged.
+
+The title renderer caches a softened city at viewport changes and draws the character separately at the current rendering resolution. The system reduced-motion preference freezes decorative movement on the title screen. Reduced flashes and low graphics also suppress foreground sparks and backdrop filters.
+
+For a regression pass, run `npm run build` and `npm test`. Use `VITE_LONG_RUN=1 npm test` to include campaign simulations for all seven worlds. Serve `dist/` over HTTP to compare the bundled index and portable play page. Check keyboard focus after changing shop tabs, selecting a hero and changing gear. Rotate with a dialog open, return to the menu, then start and pause a run.
+
 ## V4.5 · Relics & Artifacts
 
 See [the collection guide and tuning table](EQUIPMENT.md) for all 30 items, rewards, slots, migration and developer checks. Use Worlds to select one of seven arenas. The V4.3 notes below describe the earlier build.

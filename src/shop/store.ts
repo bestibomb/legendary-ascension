@@ -42,6 +42,9 @@ export function purchase(k: string) {
   renderShop();
   balance();
   const tile = $("tile-" + k);
+  tile
+    ?.querySelector<HTMLButtonElement>("button:enabled")
+    ?.focus({ preventScroll: true });
   if (
     tile &&
     !S.low &&
@@ -158,6 +161,14 @@ export function renderShop() {
     '</span></div><div id="shelf">' +
     tiles +
     "</div>";
+  $("tabs")
+    .querySelectorAll("button")
+    .forEach((button) =>
+      button.setAttribute(
+        "aria-pressed",
+        String(button.classList.contains("selected")),
+      ),
+    );
   $("shelf").classList.toggle("roster", roster);
   if (roster) portraits();
   $("shelf").scrollTop = scroll;

@@ -1,0 +1,653 @@
+:root {
+  --obsidian: #0b0d12;
+  --charcoal: #141820;
+  --graphite: #20252e;
+  --gunmetal: #353c47;
+  --silver: #a9b2bf;
+  --platinum: #e5e9ef;
+  --rim: 1px solid #57616f;
+  --radius: 9px;
+  --panel: linear-gradient(125deg, #20252e, #10141b 70%);
+  --key: linear-gradient(#292f39, #181d25);
+  --shine: linear-gradient(108deg, #b5bfca, #fff 40%, #d1d8e1 80%, #aab6c6);
+  --lift: inset 0 1px #ffffff12, 0 4px 12px #0004;
+  --snap: 150ms ease-out;
+}
+#home {
+  position: absolute;
+  inset: 0;
+  --center: 27%;
+  --span: min(37%, calc(var(--height) * 0.63), 560px);
+  --sizeKey: clamp(44px, calc(var(--height) * 0.068), 72px);
+  --gap: clamp(7px, 1.3vh, 16px);
+  background:
+    linear-gradient(90deg, #090c12d9, transparent 65%),
+    linear-gradient(0deg, #090b11aa, transparent 38%);
+}
+#home .brand,
+#home .launch,
+#home .controls,
+#route {
+  position: absolute;
+  left: var(--center);
+  transform: translateX(-50%);
+  width: var(--span);
+}
+.brand {
+  bottom: 55%;
+  text-align: center;
+}
+.brand span {
+  font: 700 clamp(10px, 1.55vh, 18px) system-ui;
+  letter-spacing: 0.31em;
+  color: var(--platinum);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.brand span:before,
+.brand span:after {
+  content: "";
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #9da6b6);
+  width: 10%;
+}
+.brand span:after {
+  transform: rotate(180deg);
+}
+#logo {
+  width: min(85%, calc(var(--height) * 0.49));
+  margin: 1.55vh auto 0;
+  filter: drop-shadow(0 6px 12px #0005);
+}
+#home .launch {
+  top: 49%;
+}
+#homeNav {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  margin-top: calc(var(--gap) * 1.4);
+}
+#home button,
+#tools .square,
+dialog.sheet button,
+dialog header button.square {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  border: var(--rim);
+  border-radius: var(--radius);
+  background: var(--key);
+  box-shadow: var(--lift);
+  color: var(--platinum);
+  transition:
+    transform var(--snap),
+    border-color var(--snap),
+    filter var(--snap);
+}
+#home button {
+  height: var(--sizeKey);
+  font: 700 clamp(11px, 1vw, 16px) system-ui;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+}
+#homeNav button {
+  justify-content: flex-start;
+  padding: 0 8%;
+}
+#homeNav svg {
+  width: 1.5em;
+  height: 1.5em;
+  color: #c4cdda;
+  flex: none;
+}
+#home #play {
+  position: relative;
+  width: 100%;
+  height: calc(var(--sizeKey) * 1.26);
+  border-color: #fff;
+  background: var(--shine);
+  color: var(--obsidian);
+  font-size: clamp(18px, 2.7vh, 32px);
+  font-weight: 850;
+  letter-spacing: 0.16em;
+  box-shadow:
+    inset 0 -3px #0002,
+    0 2px 24px #dceaff1f;
+}
+#play .icon {
+  width: 1em;
+}
+#play small {
+  position: absolute;
+  right: 5%;
+  border: 1px solid #555e68;
+  border-radius: 4px;
+  padding: 3px 6px;
+  font: 700 11px monospace;
+  color: #353c47;
+}
+#home .controls {
+  bottom: 5%;
+  display: flex;
+  gap: 0.45em;
+  justify-content: center;
+  align-items: center;
+  white-space: nowrap;
+  font: 600 clamp(10px, 1vw, 14px) system-ui;
+  color: var(--silver);
+}
+.controls i {
+  height: 1em;
+  width: 1px;
+  background: #818b98;
+  margin: 0 0.7em;
+}
+.controls kbd {
+  background: var(--charcoal);
+  box-shadow: none;
+  border: var(--rim);
+}
+#route {
+  margin: 0;
+  left: 72.8%;
+  top: 76%;
+  width: max-content;
+  max-width: 45%;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 6px #000;
+  font: 700 clamp(13px, 1.3vw, 20px) system-ui;
+  letter-spacing: 0.045em;
+}
+#route:before {
+  content: "◆";
+  display: block;
+  font: 12px system-ui;
+  color: var(--silver);
+  margin-bottom: 6px;
+}
+#record {
+  z-index: 1;
+  color: var(--silver);
+  text-shadow: none;
+}
+#tools #effects {
+  font: 700 12px system-ui;
+}
+#tools .square {
+  box-shadow: var(--lift);
+}
+body.compact #play small,
+body.compact .controls,
+.verticalMenu .controls {
+  display: none !important;
+}
+.verticalMenu #home {
+  --center: 50%;
+  --span: min(92%, 520px);
+  --sizeKey: clamp(44px, 6.7vh, 72px);
+  background: linear-gradient(
+    #090c1266,
+    transparent 30%,
+    transparent 42%,
+    #090c12ed 66%
+  );
+}
+.verticalMenu .brand {
+  top: max(calc(var(--top) + 48px), 8%);
+  bottom: auto;
+}
+.verticalMenu #logo {
+  width: min(55%, 21vh);
+  margin-top: 0.7vh;
+}
+.verticalMenu .brand span {
+  font-size: clamp(9px, 1.2vh, 14px);
+}
+.verticalMenu #route {
+  left: 50%;
+  max-width: 95%;
+  top: 50%;
+}
+.verticalMenu #route:before {
+  display: none;
+}
+.verticalMenu #home .launch {
+  top: auto;
+  bottom: max(calc(var(--bottom) + 46px), 9%);
+}
+.verticalMenu #homeNav button {
+  font-size: clamp(10px, 2.8vw, 14px);
+  gap: 7px;
+  padding: 0 6%;
+}
+@media (max-width: 960px), (max-height: 610px) {
+  body:not(.verticalMenu) #home {
+    --span: 44%;
+    --sizeKey: clamp(44px, 7vh, 56px);
+    --gap: 6px;
+  }
+  #homeNav button {
+    font-size: 10px;
+    padding: 0 5%;
+    gap: 6px;
+  }
+  #home .controls {
+    display: none;
+  }
+}
+.short:not(.verticalMenu) #home .launch {
+  top: auto;
+  bottom: var(--bottom);
+}
+.short .brand {
+  top: calc(var(--top) + 45px);
+  bottom: auto;
+}
+.short #logo {
+  width: min(60%, calc((var(--height) - 300px) * 1.3));
+  margin-top: 4px;
+}
+.short .brand span {
+  font-size: 9px;
+}
+.short #route:before {
+  display: none;
+}
+@media (max-height: 680px) {
+  .verticalMenu #home {
+    --gap: 5px;
+  }
+  .verticalMenu #home .launch {
+    bottom: calc(var(--bottom) + 44px);
+  }
+  .verticalMenu #logo {
+    width: 16vh;
+  }
+  .verticalMenu .brand span {
+    display: none;
+  }
+}
+@media (max-width: 680px) and (orientation: landscape), (max-width: 355px) {
+  #homeNav button {
+    letter-spacing: 0;
+    font-size: 10px;
+  }
+  #homeNav svg {
+    width: 14px;
+  }
+}
+@media (max-height: 360px) and (orientation: landscape) {
+  .short .brand span {
+    display: none;
+  }
+  .short #logo {
+    width: min(22vh, 80px);
+  }
+}
+body dialog,
+body dialog:is(#atlas, #vault, #graphics, #devPanel, #preview),
+body .veil .panel:has(#cards[hidden]) {
+  background: var(--obsidian);
+  border: var(--rim);
+  color: var(--platinum);
+  box-shadow: 0 12px 64px #000b;
+  border-radius: 14px;
+}
+body dialog header,
+body dialog:is(#atlas, #vault, #graphics, #devPanel, #preview) header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--gunmetal);
+}
+body dialog::backdrop,
+body #vault::backdrop {
+  background: #05070bbd;
+  backdrop-filter: blur(4px);
+}
+body dialog[open],
+body dialog[open]::backdrop,
+#home {
+  animation: appear 0.18s ease-out;
+}
+body dialog.sheet {
+  width: min(480px, 95vw);
+  overflow: auto;
+}
+.sheet section {
+  padding: clamp(12px, 3vw, 24px);
+}
+.sheet p {
+  margin: 0 0 20px;
+  line-height: 1.5;
+}
+.sheet form {
+  display: flex;
+  gap: 12px;
+}
+dialog.sheet button {
+  min-width: 44px;
+  min-height: 44px;
+  flex: 1;
+}
+dialog.sheet header button {
+  flex: none;
+}
+dialog.sheet button[value] {
+  background: var(--shine);
+  color: var(--obsidian);
+  font-weight: 700;
+}
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font: clamp(12px, 3vw, 15px) system-ui;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.sheet th,
+.sheet td {
+  padding: 10px 3px;
+  border-top: 1px solid var(--gunmetal);
+}
+.sheet th:first-child {
+  text-align: left;
+}
+.sheet thead {
+  color: var(--silver);
+}
+dialog * {
+  scrollbar-color: #606b79 var(--charcoal);
+  scrollbar-width: thin;
+}
+body button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.45);
+  transform: none;
+}
+body :is(button, input, select, a):focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px #080b12;
+}
+@media (hover: hover) {
+  body button:enabled:hover {
+    transform: translateY(-1px);
+  }
+  #home button:enabled:hover,
+  #tools button:hover,
+  .sheet button:hover {
+    border-color: white;
+    filter: brightness(1.22);
+  }
+}
+@media (hover: none) {
+  body button:hover {
+    transform: none;
+    filter: none;
+  }
+}
+body button:enabled:active,
+#home button:active {
+  transform: scale(0.98);
+  filter: brightness(0.91);
+}
+.dim dialog::backdrop {
+  backdrop-filter: none;
+}
+.dim dialog[open],
+.dim #home,
+.dim dialog[open]::backdrop {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  body *,
+  body *::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}
+
+/* Controls share the frame. Rarity, weapon and biome accents belong to content. */
+#tabs .pill[data-tab],
+#graphics :is(button, select),
+#devPanel :is(button, select),
+#vault :is(select, .slots button:not([aria-pressed="true"])),
+#atlas nav button:not([aria-pressed="true"]),
+#atlas footer button:not([aria-pressed="true"]),
+body dialog header button,
+#overlay #shelf .heroCard,
+#library,
+#atlas nav,
+#vault article,
+#lab,
+.panel .summary {
+  background: var(--panel);
+  color: var(--platinum);
+  border-color: #495360;
+}
+#tabs .pill[data-tab].selected,
+#devPanel button.primary,
+#modal button.action {
+  background: var(--shine);
+  border: 1px solid white;
+  color: var(--obsidian);
+  border-radius: var(--radius);
+  box-shadow: var(--lift);
+}
+#tabs .pill[data-tab].selected {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#overlay #shelf .heroCard.active {
+  border-color: var(--accent);
+}
+#graphics :is(small, output),
+#graphics #live,
+#devPanel summary,
+#overlay #tabs span,
+.panel #label:not(.chrome) {
+  color: var(--silver);
+}
+#graphics input,
+#devPanel input {
+  accent-color: var(--platinum);
+}
+#library button[aria-pressed="true"] {
+  background: var(--gunmetal);
+  border-color: var(--silver);
+}
+#page {
+  background: var(--panel);
+}
+#page table th {
+  color: #c3ccd9;
+}
+#page p,
+#soon p {
+  color: #d8dfe8;
+}
+body dialog header button {
+  border: var(--rim);
+  border-radius: var(--radius);
+  min-height: 44px;
+  min-width: 44px;
+}
+body dialog header h2 {
+  font-style: normal;
+  letter-spacing: -0.02em;
+}
+#atlas nav {
+  position: relative;
+}
+#atlas nav button {
+  flex: none;
+}
+#atlas button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px var(--accent);
+}
+#atlas footer button:disabled {
+  color: var(--silver);
+  cursor: not-allowed;
+}
+#atlas footer small {
+  display: block;
+  color: inherit;
+  font: 11px system-ui;
+}
+#atlas footer button {
+  padding: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#atlas button#chooseWorld:disabled {
+  opacity: 1;
+  color: #c5cfda;
+  background: var(--graphite);
+}
+#atlas article {
+  animation: none;
+}
+#atlas nav button:hover,
+#tabs button[data-tab]:hover,
+#graphics select:hover {
+  border-color: var(--platinum);
+}
+#modal {
+  background: #05070bbd;
+}
+#modal .panel:has(#cards[hidden]) {
+  padding: clamp(16px, 4vh, 44px);
+  max-width: 620px;
+}
+body:not([data-mode="victory"], [data-mode="reward"]) #modal #heading {
+  text-shadow:
+    0 3px #495260,
+    0 0 25px #cbd9ed26;
+}
+#modal #menu {
+  min-height: 44px;
+  color: var(--platinum);
+  padding: 0 14px;
+  border: var(--rim);
+  border-radius: var(--radius);
+  background: var(--key);
+}
+body[data-mode="pause"] #menu {
+  margin-top: 0;
+}
+body.low dialog::backdrop,
+body.dim dialog::backdrop,
+body:is(.dim, .low) #modal {
+  backdrop-filter: none;
+}
+#home button:focus-visible,
+#tools button:focus-visible,
+dialog button:focus-visible,
+#modal button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+  box-shadow: inset 0 0 0 5px #090c12;
+}
+body[data-mode="home"] #tools #effects {
+  width: auto;
+  padding: 0 12px;
+}
+body[data-mode="home"] #effects:before {
+  content: "";
+  width: 17px;
+  height: 17px;
+  background: center/contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%23e5e9ef'%3E%3Cpath d='M1 5h18v2H1zm0 8h18v2H1z'/%3E%3Ccircle cx='6' cy='6' r='3'/%3E%3Ccircle cx='14' cy='14' r='3'/%3E%3C/svg%3E");
+}
+@media (max-width: 420px) {
+  body[data-mode="home"] #tools #effects {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .sheet header {
+    padding: 8px 12px;
+  }
+  .sheet header h2 {
+    font-size: 19px;
+  }
+  #atlas footer button {
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  body[data-mode="home"] #tools #effects:before {
+    display: none;
+  }
+  .verticalMenu #homeNav button {
+    font-size: 9px;
+    gap: 4px;
+  }
+}
+body[data-mode="home"] #tools {
+  display: flex;
+}
+#devOpen {
+  background: var(--charcoal);
+  color: var(--silver);
+  border-color: #697483;
+  border-radius: 6px;
+}
+#graphics select option,
+#vault select option,
+#devPanel select option {
+  background: var(--charcoal);
+}
+#library {
+  scroll-padding-inline: 6px;
+}
+#library button:focus-visible,
+#vault button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -4px;
+}
+#atlas nav {
+  scroll-padding-inline: 8px;
+}
+#atlas nav button {
+  scroll-margin-block: 72px;
+}
+@media (max-width: 680px) {
+  #library {
+    padding: 6px;
+    gap: 6px;
+  }
+  #library button {
+    padding: 6px 9px;
+    border: var(--rim);
+    background-color: var(--charcoal);
+  }
+  #library button[aria-pressed="true"] {
+    border-color: var(--platinum);
+    box-shadow: inset 0 -3px var(--hue);
+  }
+}
+@media (max-height: 545px) and (orientation: portrait) {
+  .verticalMenu #logo {
+    display: none;
+  }
+  .verticalMenu .brand span {
+    display: flex;
+  }
+  .verticalMenu #home .launch {
+    bottom: var(--bottom);
+  }
+  .verticalMenu #route {
+    top: 48%;
+  }
+  .verticalMenu #devOpen {
+    top: calc(var(--top) + 52px);
+    bottom: auto;
+  }
+}

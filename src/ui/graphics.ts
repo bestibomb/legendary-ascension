@@ -124,9 +124,8 @@ export function initGraphics() {
   loadQuality();
   const sync = bind(panel);
   let resume = false;
-  $("effects").title = "Display e prestazioni";
+  panel.setAttribute("aria-label", "Display e prestazioni");
   $("effects").onclick = () => {
-
     resume = S.mode === "play";
     if (resume) pause();
     sync();

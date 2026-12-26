@@ -5,7 +5,7 @@ import { $ } from "./../ui/dom";
 import { gradient, surface, box, haze } from "./drawing";
 import { S } from "./../game/state";
 import { tau } from "./../game/math";
-import { stamp } from "./sprites";
+import { fx } from "./quality";
 export function drawLogo() {
   const c = $("logo").getContext("2d")!;
   const letters: Record<string, number[]> = {
@@ -21,12 +21,12 @@ export function drawLogo() {
   c.translate(104, 12);
   c.transform(1, 0, -0.17, 1, 0, 0);
   for (const word of ["VOID", "RUSH"]) {
-    const pink = word === "RUSH",
+    const lower = word === "RUSH",
       unit = 24;
     let left = 0,
       p = new Path2D();
     for (const ch of word) {
-      const w = ch === "I" ? 4 : pink ? 7 : 8;
+      const w = ch === "I" ? 4 : lower ? 7 : 8;
       letters[ch].forEach((row, y) => {
         for (let x = 0; x < w; x++)
           if (row & (1 << (w - 1 - x)))
@@ -36,7 +36,7 @@ export function drawLogo() {
     }
     c.save();
     c.lineWidth = 13;
-    c.strokeStyle = "#100b32";
+    c.strokeStyle = "#080b11";
     for (let i = 20; i >= 0; i -= 5) {
       c.save();
       c.translate(0, i);
@@ -46,7 +46,7 @@ export function drawLogo() {
     for (let i = 20; i > 0; i -= 2) {
       c.save();
       c.translate(0, i);
-      c.fillStyle = i > 13 ? "#401586" : pink ? "#a50b65" : "#7156c5";
+      c.fillStyle = i > 13 ? "#252d38" : lower ? "#505c70" : "#677489";
       c.fill(p);
       c.restore();
     }
@@ -54,16 +54,16 @@ export function drawLogo() {
       c,
       0,
       216,
-      pink
-        ? ["#ff99d9", "#ff48a5", "#ff2386", "#f41171"]
-        : ["#fff", "#fff", "#eeeaff", "#c0aeff"],
+      lower
+        ? ["#f6f9ff", "#9aa9bd", "#758297", "#dee6ef"]
+        : ["#fff", "#f4f7ff", "#bac6d6", "#fdfefe"],
     );
     c.fill(p);
     c.clip(p);
-    c.fillStyle = pink ? "#ffd3ec" : "#fff";
+    c.fillStyle = lower ? "#fff" : "#fff";
     c.fillRect(0, 0, 750, 7);
     for (let i = 0; i < 216; i += 6) {
-      c.fillStyle = "#2802430a";
+      c.fillStyle = "#1119220a";
       c.fillRect(0, i, 750, 2);
     }
     c.restore();
@@ -76,16 +76,13 @@ export function makeSky() {
   const w = Math.ceil(S.W / z),
     h = Math.ceil(S.H / z);
   S.sky = surface(w, h);
-  S.art = surface(w, h);
+
   let c = S.sky.getContext("2d")!,
     seed = 467;
   const r = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  S.ax = Math.round(w * (tall ? 0.505 : 0.728));
-  S.ay = Math.round(h * (tall ? 0.81 : 0.687));
-  S.az = tall ? 0.88 : 1;
-  const x = S.ax,
-    y = S.ay,
+  const x = Math.round(w * (tall ? 0.5 : 0.728)),
+    y = Math.round(h * (tall ? 0.49 : 0.65)),
     sy = y - 64,
     rad = 64;
   box(
@@ -240,52 +237,65 @@ export function makeSky() {
     );
   for (let i = 0; i < 75; i++)
     box(c, i % 2 ? "#ff61b8" : "#8678ff", r() * w, r() * y);
+
+  // Bake the grade and blur once per viewport. Overscan keeps the filter
+  // kernel away from transparent edges, including at fractional scales.
+  const pixels = c.getImageData(0, 0, w, h);
+  const a = pixels.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const l = a[i] * 0.39 + a[i + 1] * 0.45 + a[i + 2] * 0.16;
+    a[i] = l * 0.84;
+    a[i + 1] = l * 0.92 + 3;
+    a[i + 2] = l + 9;
+  }
+  c.putImageData(pixels, 0, 0);
+  const baked = surface(w, h);
+  const layer = baked.getContext("2d")!;
+  layer.fillStyle = "#0b0d12";
+  layer.fillRect(0, 0, w, h);
+  if ("filter" in layer) {
+    layer.filter = "blur(1.35px)";
+    layer.drawImage(S.sky, -5, -5, w + 10, h + 10);
+  } else {
+    const small = surface(Math.ceil(w / 3), Math.ceil(h / 3));
+    small.getContext("2d")!.drawImage(S.sky, 0, 0, small.width, small.height);
+    baked.getContext("2d")!.drawImage(small, 0, 0, w, h);
+  }
+  S.sky = baked;
 }
+let motion: MediaQueryList | undefined;
 export function titleFrame(t: number) {
   if (!S.sky) makeSky();
-  let c = S.art.getContext("2d")!,
-    w = S.sky!.width,
-    h = S.sky!.height;
+  motion ??= matchMedia("(prefers-reduced-motion: reduce)");
+  if (motion.matches) t = 0;
+  const { ctx: c, W, H } = S,
+    tall = W <= H,
+    id = selectedHero();
+  c.save();
+  c.imageSmoothingEnabled = true;
+  c.drawImage(S.sky!, 0, 0, W, H);
   c.imageSmoothingEnabled = false;
-  c.drawImage(S.sky!, 0, 0);
-  c.save();
-  c.translate(S.ax, S.ay + 21);
-  c.scale(S.az, S.az);
-  c.fillStyle = "#06051be6";
-  c.beginPath();
-  c.ellipse(0, 4, 52, 5, 0, 0, tau);
-  c.fill();
-  const id = selectedHero();
-  haze(c, 0, -36, 65, heroes[id].accent + "52");
-  c.save();
-  c.translate(0, -38);
-  c.scale(-1.75, 1.75);
+  const scale = tall ? Math.min(W / 130, H / 295) : Math.min(W / 247, H / 145);
+  c.translate(W * (tall ? 0.5 : 0.728), H * (tall ? 0.37 : 0.47));
+  c.scale(scale, scale);
+  haze(c, 0, 0, 40, heroes[id].accent + "38");
+  for (const radius of [40, 35, 28]) {
+    c.beginPath();
+    c.ellipse(0, 24, radius, radius * 0.14, 0, 0, tau);
+    c.fillStyle = "#0b0d12aa";
+    c.fill();
+    c.lineWidth = 0.32;
+    c.strokeStyle = radius === 35 ? "#f3f6ffd0" : "#becce77a";
+    c.stroke();
+  }
+  if (fx.particles && !S.low && !fx.dim)
+    for (let i = 0; i < 32; i++) {
+      const x = ((i * 57) % 106) - 53,
+        y = 25 - ((i * 71 + t * (2 + (i % 5))) % 71);
+      if (Math.abs(x) > 19)
+        box(c, i % 4 ? "#ffffff99" : heroes[id].accent, x, y, 0.35, 0.7);
+    }
+  c.scale(-1, 1);
   model(c, id, t);
   c.restore();
-  const foes = [
-    [-98, -86, 1.3],
-    [88, -109, 1],
-    [-122, -45, 0.8],
-    [109, -16, 1.6],
-    [64, -136, 0.68],
-  ];
-  for (let [x, y, z] of foes) {
-    c.save();
-    c.translate(x, Math.floor(y + Math.sin(t * 2 + x) * 3));
-    c.scale(z, z);
-    if (x > 0) c.scale(-1, 1);
-    haze(c, 0, 0, 17, "#ff0a8555");
-    stamp(c, 0);
-    c.restore();
-  }
-  for (let i = 0; i < 43; i++) {
-    let x = ((i * 57 + 12) % 251) - 125,
-      y = 14 - ((i * 71 + t * (4 + (i % 7))) % 160);
-    if (Math.abs(x) < 35 && y > -91) continue;
-    box(c, i % 3 ? "#ff78ae" : "#6dffff", x, y, i % 3 ? 1 : 2, 2);
-    if (i % 11 === 0) box(c, "#fff", x - 1, y + 1, 3);
-  }
-  c.restore();
-  S.ctx.imageSmoothingEnabled = false;
-  S.ctx.drawImage(S.art, 0, 0, S.W, S.H);
 }

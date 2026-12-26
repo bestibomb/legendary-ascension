@@ -39,6 +39,10 @@ export function state(name: Mode) {
   $("results").hidden = name !== "over" && name !== "victory";
   $("endless").hidden = name !== "victory";
   (document.activeElement as HTMLElement)?.blur();
+  if (!$("modal").hidden) {
+    const target = selecting() ? $("cards").firstElementChild : $("resume");
+    (target as HTMLElement | null)?.focus?.({ preventScroll: true });
+  }
 }
 export function resetWorld(
   id: HeroId = selectedHero(),

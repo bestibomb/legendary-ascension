@@ -118,7 +118,6 @@ export function owned(k: string) {
   );
 }
 export function balance() {
-  $("heroes").textContent = "HEROES · " + heroes[selectedHero()].name;
   $("wallet").textContent = account().coins.toLocaleString("it-IT");
   $("devFlag").hidden = !S.dev;
   $("devOpen").hidden =

@@ -19,6 +19,7 @@ const opts = (a: string[]) =>
 export function initVault() {
   const d = document.createElement("dialog");
   d.id = "vault";
+  d.setAttribute("aria-label", "Relics & Artifacts");
   d.innerHTML = `<header><div><small>V4.5 / COLLECTION</small><h2>Relics & Artifacts</h2></div><b></b><button aria-label="Close">✕</button></header>
 <section><div class="rack"><nav><select aria-label="Hero loadout"></select><select aria-label="Category">${opts(["All types", ...categories])}</select><select aria-label="Rarity">${opts(["All rarities", ...tiers])}</select></nav><div class="slots"></div><div class="inventory"></div></div><article></article></section>`;
   document.body.append(d);
@@ -55,6 +56,10 @@ export function initVault() {
             `<button ${skin(i.id)} data-id="${i.id}" aria-pressed="${i.id === current}" aria-label="${found(i.id) ? i.name : hint(i.id)}">${glyph(i.id, found(i.id))}<span>${found(i.id) ? i.name : categories[i.type]}</span>${set.includes(i.id) ? "<b>✓</b>" : ""}</button>`,
         )
         .join("") || "<p>No matches</p>";
+    if (!list.length) {
+      detail.textContent = "No matching equipment";
+      return;
+    }
     const i = byId[current],
       known = found(current),
       worn = set.indexOf(current),
@@ -92,7 +97,6 @@ ${known ? (worn >= 0 ? '<button data-put="-1">Unequip</button>' : slots.map((s, 
     render();
     const first = grid.querySelector("button");
     if (first) inspect(first.dataset.id as Id);
-    else detail.textContent = "No matching equipment";
     grid.scrollTop = 0;
   };
   d.onclick = (e) => {
@@ -122,6 +126,12 @@ ${known ? (worn >= 0 ? '<button data-put="-1">Unequip</button>' : slots.map((s, 
         if (!S.dev) persist();
         render();
       }
+    }
+    if (!b.isConnected) {
+      const target = id
+        ? grid.querySelector<HTMLButtonElement>("[aria-pressed=true]")
+        : d.querySelector<HTMLButtonElement>(".slots [aria-pressed=true]");
+      target?.focus({ preventScroll: true });
     }
   };
   return open;
