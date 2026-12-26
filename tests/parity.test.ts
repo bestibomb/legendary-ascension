@@ -1,7 +1,7 @@
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { S } from "../src/game/state";
 import { resetWorld, state } from "../src/game/lifecycle";
-import { held, schedule, saveKey } from "../src/game/config";
+import { held, prices, schedule, saveKey } from "../src/game/config";
 import { step, simulate } from "../src/game/simulation";
 import { award, owned, progress, readProgress } from "../src/save/profile";
 import { buy } from "../src/shop/store";
@@ -126,7 +126,7 @@ it("checks purchase price and ownership, reload and test wallet", () => {
   expect(saveKey).toBe("legendary_ascension_phaser_v1");
   expect(owned("hole")).toBe(true);
   expect(owned("star")).toBe(false);
-  award(600);
+  award(prices.dragon);
   expect(buy("star")).toBeFalsy();
   expect(buy("dragon")).toBe(true);
   expect(buy("dragon")).toBeFalsy();
@@ -135,7 +135,7 @@ it("checks purchase price and ownership, reload and test wallet", () => {
   S.dev = {
     heroes: ["vanguard"],
     selectedHero: "vanguard",
-    coins: 1500,
+    coins: prices.star,
     abilities: [],
     evolutions: [],
     god: true,
