@@ -19,7 +19,7 @@ import "../styles/mastery.css";
 import { run } from "../ascension/run";
 import { advance, targetCard, cancelTarget } from "./../systems/progression";
 import { progress, flushRun, persist, balance } from "./../save/profile";
-import { renderShop, purchase } from "./../shop/store";
+import { renderShop, inspect, purchase } from "./../shop/store";
 import { preview } from "./../shop/preview";
 import { held, platinum } from "./config";
 import { initDev } from "./../dev/panel";
@@ -64,6 +64,7 @@ export function setup() {
     const button = (e.target as HTMLElement).closest("button");
     if (!button) return;
     const d = button.dataset;
+    if (d.inspect) inspect(d.inspect);
     if (d.tab != null) {
       S.category = +d.tab;
       renderShop();

@@ -1,0 +1,713 @@
+/* Forge and roster share the same selection and purchase surfaces. */
+:root {
+  --seam: 1px solid var(--gunmetal);
+  --cut: 4px;
+  --reward: #ffcf80;
+  --gain: #85e1bd;
+  --loss: #ffa09d;
+}
+[open]#overlay:has(#book[hidden]) {
+  display: flex;
+  flex-direction: column;
+  max-height: 98dvh;
+  height: min(90dvh, 740px);
+  background: var(--obsidian);
+}
+#overlay #soon:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  background: var(--obsidian);
+  overflow: hidden;
+}
+#overlay #tabs {
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  gap: 8px;
+  flex-shrink: 0;
+  border-bottom: var(--seam);
+  background: var(--charcoal);
+}
+#overlay #tabs button[data-tab],
+#overlay #shelf button,
+.dossier button {
+  color: var(--silver);
+  background: none;
+  border: 0;
+  border-radius: 0;
+  font-weight: 600;
+  font-family: inherit;
+  box-shadow: none;
+  min-height: 44px;
+  transition: background-color var(--snap);
+}
+#overlay #tabs button[data-tab] {
+  padding: 0 14px;
+  font-size: 15px;
+  border-bottom: 3px solid transparent;
+}
+#overlay #tabs button.selected[data-tab] {
+  border-color: var(--platinum);
+  color: white;
+  background: #ffffff0b;
+}
+#overlay #tabs span {
+  color: var(--silver);
+  margin-left: auto;
+  font-size: 13px;
+}
+.forge {
+  display: grid;
+  grid-template-columns: 34% 1fr;
+  min-height: 0;
+  flex: 1;
+}
+#overlay #shelf {
+  scrollbar-color: #586272 #10141a;
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  overflow: auto;
+  gap: 0;
+  min-height: 0;
+  border-right: var(--seam);
+  padding: 0;
+  background: #10141a;
+}
+#overlay #shelf button {
+  flex: none;
+  padding: 9px 14px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  border-bottom: var(--seam);
+  border-left: 3px solid transparent;
+  color: var(--platinum);
+  font-size: 15px;
+}
+#overlay #shelf button span {
+  font:
+    600 13px Consolas,
+    monospace;
+  color: var(--reward);
+}
+#overlay #shelf button[aria-pressed="true"] {
+  background: #29303b;
+  border-left-color: #e4ecfc;
+}
+#overlay #shelf button:hover,
+#overlay #tabs button[data-tab]:hover,
+.dossier button:enabled:hover {
+  background-color: #343d4a;
+  color: white;
+}
+#overlay #soon button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+#overlay #soon .engraving,
+#page .engraving,
+#library .engraving,
+#cards .engraving,
+.unit .engraving {
+  width: 46px;
+  height: 46px;
+  filter: none;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  animation: none;
+}
+#overlay #shelf canvas {
+  width: 84px;
+  height: 82px;
+  object-fit: cover;
+}
+#inspection,
+.dossier {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.dossier {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--platinum);
+  background: var(--charcoal);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.dossier section {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+}
+.dossier section > * {
+  flex-shrink: 0;
+}
+#overlay .dossier h2,
+#overlay .dossier h3 {
+  margin: 3px 0 7px;
+  letter-spacing: -0.03em;
+  color: white;
+  font: inherit;
+  font-weight: 800;
+  font-size: clamp(23px, 2.4vw, 36px);
+  line-height: 1.08;
+  text-transform: none;
+  text-shadow: none;
+}
+#overlay .dossier h3 {
+  font-size: clamp(19px, 1.8vw, 25px);
+}
+#overlay .dossier p {
+  font-size: 15px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+  color: #c4cdd9;
+}
+.dossier small,
+.dossier .badge {
+  font:
+    600 13px/1.3 Consolas,
+    monospace;
+  color: var(--silver);
+}
+.dossier .badge {
+  margin-right: auto;
+}
+.dossier .owned {
+  color: var(--gain);
+}
+.dossier footer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-top: var(--seam);
+  padding: 14px 5%;
+  background: #10141a;
+}
+#overlay .dossier button {
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: var(--cut);
+  border: var(--rim);
+  color: var(--platinum);
+}
+#overlay .dossier button:is([data-buy], [data-select]):enabled {
+  background: var(--platinum);
+  color: var(--obsidian);
+}
+#overlay .dossier button:disabled {
+  opacity: 0.72;
+  background: var(--graphite);
+}
+.phase {
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  align-items: center;
+  padding: 24px 6%;
+  gap: 5%;
+  border-top: var(--seam);
+  flex-grow: 1;
+}
+.phase.mainPhase {
+  grid-template-columns: 34% 1fr;
+  background: linear-gradient(
+    112deg,
+    color-mix(in srgb, var(--accent) 12%, #11151c) 32%,
+    #1b2029 32%
+  );
+  flex-grow: 2;
+}
+.phase.mainPhase small,
+.bio b {
+  color: var(--accent);
+}
+#overlay #soon .phase .engraving {
+  width: 100%;
+  height: auto;
+  max-height: 120px;
+}
+#overlay #soon .mainPhase .engraving {
+  max-height: 190px;
+}
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: 135px;
+  height: 39%;
+  overflow: hidden;
+  position: relative;
+  background: #0d1219;
+}
+.stage canvas {
+  position: absolute;
+  height: 100%;
+}
+.stage:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.vanguard:before {
+  background:
+    radial-gradient(circle, #193a48 0 97px, #437483 98px, transparent 99px),
+    linear-gradient(transparent 49%, #39616e 49% 50%, transparent 50%),
+    repeating-linear-gradient(90deg, transparent 0 48px, #16252e 48px 49px);
+}
+.aegis:before {
+  background: #324361;
+  clip-path: polygon(
+    15% 0,
+    26% 0,
+    26% 28%,
+    35% 28%,
+    35% 0,
+    65% 0,
+    65% 28%,
+    74% 28%,
+    74% 0,
+    85% 0,
+    79% 62%,
+    50% 100%,
+    21% 62%
+  );
+}
+.kage:before {
+  background:
+    linear-gradient(
+      156deg,
+      transparent 44%,
+      #291e41 44% 49%,
+      transparent 49% 57%,
+      #0d1219 57% 62%,
+      transparent 62%
+    ),
+    radial-gradient(circle at 57% 50%, #805689 0 90px, transparent 91px);
+}
+.bio {
+  padding: 14px 6%;
+  margin: auto 0;
+}
+.bio ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  padding: 10px 0 0;
+  border-top: var(--seam);
+  margin: 10px 0;
+  list-style: none;
+  color: var(--gain);
+  font-size: 14px;
+}
+.loss {
+  color: var(--loss);
+}
+#page section .engraving {
+  float: left;
+  width: 60px;
+  height: 60px;
+  margin-right: 12px;
+}
+#library .engraving {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+#cards .card,
+.unit.legend {
+  border-radius: var(--cut);
+  box-shadow: none;
+  background: var(--charcoal);
+  border: var(--seam);
+  border-top: 3px solid var(--c);
+  animation: none;
+}
+#cards .card:before,
+#cards .card:after,
+.unit.legend:before,
+.unit.legend:after {
+  display: none;
+}
+#cards .card :is(h2, strong),
+.unit.legend b {
+  background: none;
+  color: var(--platinum);
+  text-shadow: none;
+  -webkit-text-fill-color: currentColor;
+  animation: none;
+  font-style: normal;
+}
+#cards .card strong {
+  color: var(--c);
+  font:
+    700 13px Consolas,
+    monospace;
+}
+#cards .card:is(:hover, :focus-visible) {
+  background: var(--graphite);
+  outline: 2px solid var(--c);
+  transform: none;
+}
+#cards .etch {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#cards .etch .engraving:last-child {
+  width: 76px;
+  height: 76px;
+}
+#cards .card .track i,
+.unit .track i,
+.finalBar div {
+  animation: none;
+  box-shadow: none;
+}
+.unit .engraving {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.dim) .dossier section {
+    animation: inscribe 160ms ease-out;
+  }
+  body:not(.dim) .kage canvas {
+    animation: dashIn 210ms ease-out;
+  }
+  body:not(.dim) .aegis canvas {
+    animation: ground 240ms ease-out;
+  }
+}
+@keyframes inscribe {
+  from {
+    opacity: 0.5;
+    transform: translateX(5px);
+  }
+}
+@keyframes dashIn {
+  from {
+    transform: translateX(-22%);
+  }
+}
+@keyframes ground {
+  from {
+    transform: translateY(-8%);
+  }
+}
+@media (max-width: 930px) {
+  .forge {
+    grid-template-columns: 36% 1fr;
+  }
+  #overlay #shelf button {
+    grid-template-columns: auto 1fr;
+    gap: 3px 9px;
+    padding: 8px;
+  }
+  #overlay #shelf button :first-child {
+    grid-row: span 2;
+  }
+  #overlay #shelf canvas {
+    width: 58px;
+    height: 58px;
+  }
+  #overlay #tabs span {
+    font-size: 11px;
+  }
+  .dossier footer {
+    padding: 8px;
+  }
+}
+@media (max-width: 680px) {
+  #overlay:has(.forge):has(#book[hidden]) {
+    height: 96dvh;
+  }
+  #overlay #tabs {
+    padding: 0 6px;
+    gap: 0;
+    justify-content: space-evenly;
+  }
+  #overlay #tabs button[data-tab] {
+    font-size: 14px;
+    padding: 0 7px;
+  }
+  #overlay #tabs span {
+    display: none;
+  }
+  .forge {
+    display: flex;
+    flex-direction: column;
+  }
+  #overlay #shelf {
+    flex-direction: row;
+    flex: none;
+    border-bottom: var(--seam);
+  }
+  #overlay #shelf button {
+    width: 168px;
+    font-size: 13px;
+  }
+  #inspection {
+    height: auto;
+    flex: 1;
+  }
+  .phase,
+  .phase.mainPhase {
+    grid-template-columns: 24% 1fr;
+    padding: 16px 4%;
+    gap: 4%;
+  }
+  #overlay .dossier p,
+  .bio ul {
+    font-size: 13px;
+  }
+  .dossier small,
+  .dossier .badge {
+    font-size: 12px;
+  }
+  .dossier footer {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  @media (max-width: 370px) {
+    .dossier .badge {
+      width: 100%;
+    }
+    .dossier footer button {
+      flex: auto;
+    }
+  }
+  #overlay .dossier button {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  #cards .etch .engraving:last-child {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-height: 500px) {
+  #overlay:has(.forge):has(#book[hidden]) {
+    height: 98dvh;
+  }
+  #overlay #tabs span {
+    display: none;
+  }
+  .forge {
+    display: grid;
+    grid-template-columns: 32% 1fr;
+  }
+  #overlay #shelf {
+    flex-direction: column;
+  }
+  #overlay #shelf button {
+    width: 100%;
+    font-size: 12px;
+  }
+  .dossier footer {
+    padding: 4px;
+  }
+  .phase,
+  .phase.mainPhase {
+    padding: 10px 4%;
+    grid-template-columns: 20% 1fr;
+  }
+  #overlay .dossier p {
+    font-size: 13px;
+  }
+  #cards .etch .engraving:last-child {
+    width: 38px;
+    height: 38px;
+  }
+}
+#vault .comparison svg {
+  width: 44px;
+  float: right;
+  margin-left: 10px;
+}
+#vault .slots button[aria-pressed="true"],
+#vault .commands button:hover {
+  border-left: 3px solid var(--ink, var(--platinum));
+  background: #283342;
+}
+#vault .inventory button:active,
+.dossier button:enabled:active {
+  translate: 0 1px;
+}
+#hud .bar {
+  background: #161b25;
+  border: 1px solid #06090f;
+  box-shadow: 0 0 0 1px #647082;
+  transform: none;
+}
+#hud #hp {
+  background: #f05170;
+}
+#hud #xp {
+  background: #55dace;
+}
+#hud .bar div {
+  box-shadow: inset 0 2px #ffffff42;
+}
+#hud #kit .unit {
+  background: #0b0f17dd;
+  border: 0;
+  border-left: 2px solid var(--c);
+  box-shadow: none;
+  border-radius: 2px;
+}
+#hud #kit .unit .engraving {
+  width: 24px;
+  height: 24px;
+  filter: none;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+#hud #kit .unit :is(.stamp, b) {
+  background: none;
+  color: var(--platinum);
+  -webkit-text-fill-color: currentColor;
+  text-shadow: none;
+  animation: none;
+}
+#hud #kit .unit .stamp {
+  display: none;
+}
+#hud #kit .unit.max small {
+  color: var(--gain);
+}
+#hud .clock,
+#frags,
+#bossUI {
+  font-variant-numeric: tabular-nums;
+}
+#bossUI .finalBar div {
+  background: var(--platinum);
+}
+#mastery article,
+#mastery button,
+#devPanel button,
+.sheet button,
+#atlas nav button,
+#tactics button,
+.panel .summary {
+  border-radius: var(--cut);
+  box-shadow: none;
+}
+#mastery article,
+.panel .summary,
+#atlas nav button:not([aria-pressed="true"]) {
+  background: var(--charcoal);
+}
+#page section:has(.engraving) {
+  background: var(--graphite);
+  box-shadow: none;
+  border: var(--seam);
+  border-left: 3px solid var(--platinum);
+  border-radius: var(--cut);
+}
+#page section:has(.engraving) .chrome {
+  animation: none;
+}
+#modal .panel h1 {
+  font-size: clamp(23px, 3vw, 40px);
+  font-style: normal;
+  text-shadow: none;
+}
+@media (max-width: 680px), (max-height: 500px) {
+  #hud #kit .unit .engraving {
+    width: 18px;
+    height: 18px;
+  }
+  #cards .etch .engraving:first-child:not(:last-child) {
+    width: 28px;
+    height: 28px;
+  }
+}
+.narrow #cards .card {
+  padding-left: 56px;
+}
+.narrow #cards .etch {
+  position: absolute;
+  left: 8px;
+  top: 10px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  font-size: 0;
+}
+.narrow #cards .etch .engraving {
+  position: static;
+  width: 38px;
+  height: 38px;
+}
+#cards .card p {
+  color: #c6cfdc;
+}
+#cards .card kbd {
+  border-color: #647084;
+  background: #0d1218;
+}
+#cards .card.legend,
+#kit .unit.legend.max,
+#page section:has(.engraving) {
+  --c: var(--platinum) !important;
+}
+#cards .card.legend {
+  border-top: 4px double var(--platinum);
+}
+#cards .card.legend :is(em, footer),
+#page section small {
+  color: var(--platinum);
+}
+#notice .engraving,
+#notice .evoTint .engraving {
+  filter: none;
+  animation: none;
+  vertical-align: middle;
+}
+body .legendFlash.chrome {
+  font-size: 16px;
+  text-shadow: none;
+  background: none;
+  color: white;
+  -webkit-text-fill-color: currentColor;
+}
+@media (max-width: 680px) and (min-height: 670px) {
+  #overlay #soon .mainPhase {
+    grid-template-columns: 1fr;
+    text-align: center;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+  }
+  #overlay #soon .mainPhase .engraving {
+    height: clamp(72px, 15vh, 130px);
+  }
+}
+@media (max-width: 680px) and (min-height: 501px) {
+  #overlay #shelf {
+    scroll-snap-type: x proximity;
+  }
+  #overlay #shelf button {
+    scroll-snap-align: start;
+  }
+}
+@media (max-height: 500px) {
+  #overlay #soon .phase .engraving {
+    max-height: 68px;
+  }
+}

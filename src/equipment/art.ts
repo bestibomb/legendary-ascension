@@ -1,43 +1,31 @@
-import type { Id } from "./catalog";
-// 64-unit silhouettes. Dark keylines separate overlapping parts at HUD scale.
-const ink = "#0a101b",
-  iron = "#37435a",
-  steel = "#8296ad",
-  silver = "#cbdfee",
-  white = "#fff7db",
-  gold = "#e9ac50",
-  brass = "#925336",
-  light = "#ffe8a0",
-  red = "#e94251",
-  wine = "#75243c",
-  violet = "#a87bef",
-  deep = "#473177",
-  ice = "#70deff",
-  blue = "#3266af",
-  sea = "#51dbc0",
-  pine = "#217775";
-const p = (fill: string, d: string, stroke = "none", width = 2) =>
-  `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
-const edge = (c: string, d: string) => p(c, d, ink, 2.4);
-const line = (c: string, d: string, w = 2) => p("none", d, c, w);
-const ring = (x: number, y: number, r: number, c: string, s = ink, w = 2) =>
-  `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${s}" stroke-width="${w}"/>`;
-const turn = (angle: number, shape: string) =>
-  `<g transform="rotate(${angle} 32 32)">${shape}</g>`;
-const repeat = (n: number, s: string) =>
-  Array.from({ length: n }, (_, i) => turn((i * 360) / n, s)).join("");
-const gem = (x: number, y: number, r: number, c: string) =>
-  `<g transform="translate(${x} ${y}) scale(${r / 8})">` +
-  edge(c, "M0 -10 8 0 0 10 -8 0Z") +
-  p(white, "M0 -8 0 0 -6 0Z") +
-  p("#080d224f", "M-6 0H6L0 8Z") +
-  "</g>";
-const star = (x: number, y: number, r: number, c = light) =>
-  `<g transform="translate(${x} ${y}) scale(${r / 10})">` +
-  p(c, "M0 -12 3 -3 10 0 3 3 0 12 -3 3 -10 0 -3 -3Z") +
-  "</g>";
-const band = (c: string) =>
-  `<ellipse cx="32" cy="32" rx="29" ry="10" stroke="${c}" stroke-width="3" fill="none"/>`;
+import { byId, type Id } from "./catalog";
+import {
+  ink,
+  iron,
+  steel,
+  silver,
+  white,
+  gold,
+  brass,
+  light,
+  red,
+  wine,
+  violet,
+  deep,
+  ice,
+  blue,
+  sea,
+  pine,
+  p,
+  edge,
+  line,
+  ring,
+  turn,
+  repeat,
+  gem,
+  star,
+  band,
+} from "../ui/illustration";
 const art: Record<Id, string> = {
   clock: turn(
     18,
@@ -357,4 +345,82 @@ const sealed =
   line(silver, "M32 40V46", 4);
 const svg = (body: string) =>
   `<svg viewBox="0 0 64 64" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`;
-export const glyph = (id: Id, known = true) => svg(known ? art[id] : sealed);
+// Structural parts sit behind the object so highlights never cross the face.
+const mount: Record<Id, string> = {
+  clock: repeat(8, edge(brass, "M27 5H37V14H27Z") + line(light, "M29 7H35")),
+  blood: edge(wine, "M10 39 15 13 27 26 37 26 49 13 54 39Z"),
+  void:
+    edge(iron, "M7 39 14 33 12 51ZM40 48 52 47 37 59Z") +
+    p(violet, "M7 39 13 36 11 43Z"),
+  titan: edge(
+    steel,
+    "M3 20 10 14 23 25 14 42 3 35ZM61 20 54 14 41 25 50 42 61 35Z",
+  ),
+  dice: star(9, 39, 7, ice) + star(53, 10, 7, light),
+  storm: turn(
+    38,
+    line(ink, "M16 28H48M17 35H46", 9) + line(gold, "M16 28H48M17 35H46", 5),
+  ),
+  ice: repeat(
+    6,
+    edge(steel, "M12 9 23 14 19 24Z") + line(white, "M14 12 19 16"),
+  ),
+  fire: ring(23, 11, 7, ink, brass, 5) + line(gold, "M15 10Q19 2 25 5"),
+  eye:
+    edge(steel, "M3 13 30 23 61 13 54 29H10Z") +
+    line(silver, "M4 14 16 19M60 14 48 19"),
+  gravity: edge(steel, "M11 8 22 9 13 17ZM48 48 57 43 54 55Z"),
+  mark: edge(wine, "M16 34H48V60L32 51 16 60Z"),
+  soul:
+    line(brass, "M27 19Q-1 16 15 41M37 19Q65 16 49 41", 6) +
+    line(light, "M24 19Q7 17 10 29M40 19Q57 17 54 29"),
+  wind: edge(iron, "M11 42H55L60 56 34 56 26 51 23 56H10Z"),
+  shell:
+    edge(pine, "M14 31 4 43 10 54 40 59 32 43Z") + ring(9, 16, 4, white, pine),
+  seed:
+    edge(pine, "M31 59Q8 58 4 34L31 49 59 34Q54 59 31 59Z") +
+    line(sea, "M7 38 23 54M57 38 42 54"),
+  range:
+    edge(iron, "M5 43 57 36 57 47 36 60 5 53Z") +
+    line(gold, "M8 50 36 57 54 46"),
+  guard: edge(iron, "M13 30H51L59 58H5Z") + line(steel, "M7 55H57", 3),
+  coin: ring(22, 39, 20, brass, gold, 3) + line(light, "M5 29 9 24"),
+  mirror:
+    edge(wine, "M10 13 31 23 18 42Z M53 25 61 32 51 42Z") +
+    line(silver, "M53 30 56 34"),
+  glass: p(red, "M7 24 11 41 4 34ZM53 45 60 34 57 49Z"),
+  pact: turn(-8, edge(brass, "M9 10H42V53H9Z") + line(light, "M12 15V50H40")),
+  book:
+    edge(iron, "M6 17 42 4 57 12 60 44 24 61 10 52Z") +
+    line(red, "M10 49 23 58"),
+  heavy: turn(36, repeat(2, ring(32, 13, 9, ink, steel, 4))),
+  unstable: repeat(
+    3,
+    edge(wine, "M10 6 25 16 12 25Z") + line(red, "M12 11 19 16"),
+  ),
+  phoenix: edge(red, "M1 22 13 28 32 50 51 28 63 22 54 43 32 58 10 43Z"),
+  engine: turn(
+    45,
+    repeat(4, edge(brass, "M26 3H38V18H26Z") + line(light, "M28 6H36")),
+  ),
+  elements: edge(deep, "M8 23 23 8 32 21 41 8 56 23 44 43H20Z"),
+  abyss: repeat(
+    3,
+    edge(iron, "M2 32Q8 6 38 2L22 11 19 25Z") + line(violet, "M5 27 13 15"),
+  ),
+  time: turn(
+    19,
+    line(steel, "M16 11V53M48 11V53", 4) + line(white, "M15 14V27M47 14V22"),
+  ),
+  cosmos: turn(
+    22.5,
+    repeat(8, edge(brass, "M32 1 36 18H28Z") + p(light, "M32 5V15H30Z")),
+  ),
+};
+const seals = [
+  sealed,
+  sealed + line(red, "M38 27 30 35 38 41 29 55", 3),
+  repeat(4, edge(steel, "M22 4H42L32 19Z")) + sealed,
+];
+export const glyph = (id: Id, known = true) =>
+  svg(known ? mount[id] + art[id] : seals[byId[id].type]);

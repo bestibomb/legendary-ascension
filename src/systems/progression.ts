@@ -182,7 +182,7 @@ export function empower(k: string) {
         '</small><span class="chrome' +
         (full ? " evoTint" : "") +
         '">' +
-        icon(k) +
+        icon(k, full) +
         nameOf(k) +
         "</span>" +
         (full ? '<div class="legend">' + track(k) + "</div>" : "") +
@@ -219,15 +219,22 @@ export function choose(i: number) {
   $("kit").innerHTML = kit(k);
   tone(740, 1320, 0.16);
   advance();
-  if (!document.body.classList.contains("dim") && !S.low && rank(k) === 3) {
+  if (
+    !document.body.classList.contains("dim") &&
+    !S.low &&
+    !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches &&
+    rank(k) === 3 &&
+    !evolved(k) &&
+    S.p.mods[k] > 1
+  ) {
     let flash = document.createElement("div");
     flash.className = "legendFlash chrome" + (evolved(k) ? " evoTint" : "");
-    flash.textContent = "✦ " + nameOf(k) + " ✦";
+    flash.textContent = nameOf(k) + " · Lv " + S.p.mods[k];
     document.body.append(flash);
     flash.animate(
       [
-        { opacity: 1, transform: "translate(-50%,0) scale(1.15)" },
-        { opacity: 0, transform: "translate(-50%,-55px) scale(.95)" },
+        { opacity: 1, transform: "translate(-50%,0)" },
+        { opacity: 0, transform: "translate(-50%,-16px)" },
       ],
       650,
     ).onfinish = () => flash.remove();

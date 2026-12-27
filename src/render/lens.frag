@@ -23,10 +23,11 @@ void main(){
    }else if(lens.w>1.5){
      drift=vec2(sin(p.y*24.+time*9.),cos(p.x*26.+time*11.))*.65;
    }else if(lens.w>.5){
-     drift=p*wave;
+     // Concentric, stepped displacement follows the clock dial.
+     drift=p*sin(floor(r*12.)-floor(time*4.))*.65;
      rim=smoothstep(.86,1.,wave)*.04;
    }else{
-     drift=(p*4.+vec2(-p.y,p.x)*wave)*1.6;
+     drift=(p*3.+vec2(-p.y,p.x)*wave)*1.2;
      rim=smoothstep(.68,1.,wave)*.085;
    }
    uv+=drift*fall*detail/viewport;

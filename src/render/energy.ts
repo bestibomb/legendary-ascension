@@ -235,7 +235,7 @@ export function discharge(
         0.46 * Math.cos(p * 3.51 + seed + age * 11))
     );
   }
-  const color = host ? "#ff548e" : "#5daaff";
+  const color = host ? "#ff548e" : strong ? "#ffc756" : "#5daaff";
   g.beginPath();
   g.moveTo(0, 0);
   for (let i = 1; i <= steps; i++) {
@@ -248,8 +248,9 @@ export function discharge(
     g.lineWidth = w;
     g.stroke();
   };
-  if (detail) stroke(host ? "#ff3e583b" : "#724dff42", strong ? 26 : 11);
-  stroke(color + "95", strong ? 12 : 5);
+  if (detail && (host || !crowd()))
+    stroke(host ? "#ff3e583b" : color + "36", strong ? 18 : 8);
+  stroke(color + "95", strong ? 9 : 5);
   stroke("#edffff", (strong ? 3.8 : 1.75) + bright * 1.4);
   g.beginPath();
   for (let j = 0; j < Math.min(2 + stage + detail, Math.ceil(len / 36)); j++) {

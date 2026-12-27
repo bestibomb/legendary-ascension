@@ -1,9 +1,17 @@
 import { update } from "../ascension/mastery";
-import { heroCards, portraits } from "../heroes/panel";
-import { isHero } from "../heroes/registry";
+import { heroes, roster, weapons, bonuses, isHero } from "../heroes/registry";
+import { model } from "../heroes/art";
+import { clock } from "../game/math";
 import { heroPrices, starterBonus } from "../config/balance.json";
 import { prices } from "./../game/config";
-import { owned, account, persist, balance, progress } from "./../save/profile";
+import {
+  owned,
+  account,
+  persist,
+  balance,
+  progress,
+  selectedHero,
+} from "./../save/profile";
 import { S } from "./../game/state";
 import { legends, forms, upgrades } from "./../abilities/catalog";
 import { audioStart, tune } from "./../audio/synth";
@@ -42,155 +50,134 @@ export function buy(k: string) {
 export function purchase(k: string) {
   if (!buy(k)) return;
   audioStart();
-  tune([392, 523, 659, 784, 1047, 1319], 0.075, "sine");
-  renderShop();
+  tune([523, 784], 0.075, "sine");
   balance();
+  renderShop(k);
   const tile = $("tile-" + k);
   tile
-    ?.querySelector<HTMLButtonElement>("button:enabled")
+    .querySelector<HTMLElement>("[data-select]:enabled,button:enabled")
     ?.focus({ preventScroll: true });
-  if (
-    tile &&
-    !S.low &&
-    !document.body.classList.contains("dim") &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches
-  ) {
-    tile.classList.add("purchased");
-    for (let i = 0; i < 14; i++) {
-      const spark = document.createElement("i");
-      spark.className = "shard";
-      tile.append(spark);
-      const a = i * 2.4,
-        r = 52 + i * 5;
-      spark.animate(
-        [
-          { opacity: 0, transform: "scale(.1)" },
-          { opacity: 1, offset: 0.24 },
-          {
-            opacity: 0,
-            transform:
-              "translate(" +
-              Math.cos(a) * r +
-              "px," +
-              Math.sin(a) * r +
-              "px) rotate(100deg)",
-          },
-        ],
-        { duration: 570, delay: 350 + i * 12 },
-      ).onfinish = () => spark.remove();
-    }
-  }
+  tile.querySelector("[role=status]")!.textContent = "Acquisto completato";
 }
 
-export function renderShop() {
-  let scroll = $("shelf")?.scrollTop || 0;
-  $("sectionTitle").innerHTML = '<span class="chrome">LEGENDARY SHOP</span>';
+const coins = (n: number) => n.toLocaleString("it-IT") + " CC";
+function product(k: string) {
+  if (isHero(k))
+    return {
+      name: heroes[k].name,
+      price: heroPrices[k],
+      mine: account().heroes.includes(k),
+      active: selectedHero() === k,
+    };
+  return {
+    name: legends[k] ? upgrades[k][0] : forms[k][0],
+    price: prices[k] ?? 0,
+    mine: owned(k),
+    active: false,
+  };
+}
+function figure(id: HeroId) {
+  return `<canvas width="520" height="300" data-model="${id}" aria-label="${heroes[id].name}"></canvas>`;
+}
+function dossier(k: string) {
+  const { name, price, mine, active } = product(k);
+  const missing = price - account().coins;
+  const blocked = S.mode !== "home" ? "disabled" : "";
+  const action = mine
+    ? isHero(k)
+      ? `<button data-select="${k}" ${active ? "disabled" : blocked}>${active ? "In uso" : "Seleziona"}</button>`
+      : ""
+    : `<button data-buy="${k}" ${missing > 0 ? "disabled" : ""}>Acquista · ${coins(price)}</button>`;
+  let content: string;
+  if (isHero(k)) {
+    const h = heroes[k];
+    content = `<div class="stage ${k}">${figure(k)}</div>
+ <div class="bio"><small>${h.title} &nbsp; / &nbsp; ${h.difficulty}</small>
+ <h2>${name}</h2><b>${weapons[h.weapon].name}</b> · ${h.role}
+ <p>${h.description}</p>
+ <ul>${bonuses(k)
+   .map((t) => `<li class="${t.startsWith("-") ? "loss" : ""}">${t}</li>`)
+   .join("")}</ul>
+ <small>${S.dev ? "DEV" : "Record · " + clock(progress.heroBest[k] || 0)}</small></div>`;
+  } else {
+    const native = legends[k],
+      evo = native?.[2] ?? forms[k][0];
+    const phase = (
+      up: boolean,
+      title: string,
+      desc: string,
+    ) => `<div class="phase ${!!native !== up ? "mainPhase" : ""}">${icon(k, up)}<div>
+ <small>${up ? (native ? "Evoluzione automatica · Liv. 10" : "Carta Ascension · Dopo il liv. 10") : native ? "Legendary · Liv. 1–9" : "Abilità base · Liv. 1–10"}</small>
+ ${!!native !== up ? `<h2>${title}</h2>` : `<h3>${title}</h3>`}<p>${desc}</p></div></div>`;
+    content =
+      phase(false, upgrades[k][0], entries[k][0]) +
+      phase(true, evo, entries[k][3]);
+  }
+  return `<article id="tile-${k}" class="dossier" style="--accent:${isHero(k) ? heroes[k].accent : upgrades[k][1]}">
+ <section>${content}</section>
+ <footer><span role="status" class="badge ${mine ? "owned" : ""}">${mine ? (price ? "Acquistato" : "Incluso") : missing > 0 ? "Mancano " + coins(missing) : "Disponibile"}</span>
+ <button data-${isHero(k) ? "hero" : "demo"}="${k}" ${blocked}>Preview</button>${action}</footer></article>`;
+}
+function paintModels() {
+  $("soon")
+    .querySelectorAll<HTMLCanvasElement>("canvas[data-model]")
+    .forEach((canvas) => {
+      if (canvas.dataset.drawn) return;
+      canvas.dataset.drawn = "true";
+      const id = canvas.dataset.model as HeroId,
+        g = canvas.getContext("2d")!;
+      g.translate(254, 154);
+      const scale =
+        heroes[id].portrait * (canvas.closest("button") ? 2.36 : 2.05);
+      g.scale(scale, scale);
+      model(g, id, 0.35);
+    });
+}
+export function inspect(k: string) {
+  const row = $("shelf").querySelector<HTMLElement>(`[data-inspect="${k}"]`)!;
+  $("shelf")
+    .querySelector("[aria-pressed=true]")
+    ?.setAttribute("aria-pressed", "false");
+  row.setAttribute("aria-pressed", "true");
+  $("inspection").innerHTML = dossier(k);
+  paintModels();
+  row.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+export function renderShop(request?: string) {
+  const hero = S.category === 2;
+  const keys: string[] = hero
+    ? [...roster]
+    : S.category
+      ? [...Object.keys(forms)].sort(
+          (a, b) => (prices[a] ?? Infinity) - (prices[b] ?? Infinity),
+        )
+      : Object.keys(prices)
+          .filter((k) => legends[k])
+          .sort((a, b) => prices[a] - prices[b]);
+  const key = request ?? (hero ? selectedHero() : keys[0]);
+  $("sectionTitle").textContent = hero ? "Heroes" : "Legendary Shop";
   $("shopBalance").hidden = false;
   $("shopBalance").innerHTML =
     account().coins.toLocaleString("it-IT") +
-    " <small>" +
-    (S.dev ? "DEV · TEST" : "Cosmic Coins") +
-    "</small>";
-  const roster = S.category === 2;
-  if (roster) $("sectionTitle").textContent = "HEROES";
-  let tiles = roster
-    ? heroCards()
-    : Object.keys(prices)
-        .filter((k) => !!forms[k] === !!S.category)
-        .sort((a, b) => prices[a] - prices[b])
-        .map((k) => {
-          let missing = prices[k] - account().coins,
-            mine = owned(k),
-            native = legends[k],
-            name = native ? upgrades[k][0] : forms[k][0];
-          let desc = native ? entries[k][0] : entries[k][3];
-          return (
-            '<article id="tile-' +
-            k +
-            '" class="legend card' +
-            (native ? "" : " evoTint") +
-            '" style="--c:' +
-            upgrades[k][1] +
-            '">' +
-            icon(k) +
-            '<span class="badge ' +
-            (mine ? "owned" : "") +
-            '">' +
-            (mine ? "OWNED" : "LOCKED") +
-            '</span><strong class="chrome">LEGENDARY</strong><h2>' +
-            name +
-            '</h2><div class="track">' +
-            squares(10) +
-            "</div><p>" +
-            desc +
-            "</p><small>" +
-            (native
-              ? "LV 10 → " + native[2]
-              : "ASCENSION · " + upgrades[k][0]) +
-            '</small><footer><button class="pill" data-demo="' +
-            k +
-            '"' +
-            (S.mode === "home" ? "" : " disabled") +
-            ">Preview</button>" +
-            (mine
-              ? '<span class="owned">' + "OWNED" + "</span>"
-              : '<button title="Acquista" class="pill cash" data-buy="' +
-                k +
-                '" ' +
-                (account().coins < prices[k] ? "disabled" : "") +
-                ">" +
-                prices[k].toLocaleString("it-IT") +
-                "</button>") +
-            "</footer>" +
-            (!mine && missing > 0
-              ? `<small class="shortfall">Mancano ${missing.toLocaleString("it-IT")} CC</small>`
-              : "") +
-            "</article>"
-          );
-        })
-        .join("");
+    ` <small>${S.dev ? "DEV · TEST" : "Cosmic Coins"}</small>`;
+  const note = S.sessionOnly
+    ? "Salvataggio solo in questa sessione"
+    : S.dev
+      ? "DEV · Acquisti temporanei"
+      : hero
+        ? "Seleziona un eroe per la prossima partita."
+        : S.category
+          ? "Sblocca le carte Ascension per il livello 10."
+          : progress.kills < starterBonus.limit
+            ? `+${starterBonus.coins} CC base ogni ${starterBonus.interval} eliminazioni · ${progress.kills}/${starterBonus.limit}`
+            : "Gli acquisti aggiungono carte alle ricompense.";
   $("soon").innerHTML =
-    '<div id="tabs"><button class="pill ' +
-    (!S.category ? "selected" : "") +
-    '" data-tab="0">Abilità</button><button class="pill ' +
-    (S.category === 1 ? "selected" : "") +
-    '" data-tab="1">Evoluzioni</button><button class="pill ' +
-    (roster ? "selected" : "") +
-    '" data-tab="2">Heroes</button><span>' +
-    (S.sessionOnly
-      ? "Salvataggio solo in questa sessione"
-      : S.dev
-        ? "DEV MODE ACTIVE · Acquisti temporanei"
-        : roster
-          ? "Seleziona un eroe per la prossima partita."
-          : S.category
-            ? "Sblocca le carte Ascension per il livello 10."
-            : progress.kills < starterBonus.limit
-              ? `+${starterBonus.coins} CC base ogni ${starterBonus.interval} eliminazioni · ${progress.kills}/${starterBonus.limit}`
-              : "Gli acquisti aggiungono carte alle ricompense.") +
-    '</span></div><div id="shelf">' +
-    tiles +
-    "</div>";
-  $("tabs")
-    .querySelectorAll("button")
-    .forEach((button) =>
-      button.setAttribute(
-        "aria-pressed",
-        String(button.classList.contains("selected")),
-      ),
-    );
-  $("shelf").classList.toggle("roster", roster);
-  if (roster) portraits();
-  $("shelf").scrollTop = scroll;
-}
-export function squares(n: number) {
-  return Array.from(
-    { length: 10 },
-    (_, i) =>
-      '<i class="' +
-      (i < n ? "on" : "") +
-      '" style="--delay:-' +
-      i * 0.23 +
-      's"></i>',
-  ).join("");
+    `<div id="tabs">${["Abilità", "Evoluzioni", "Heroes"].map((t, i) => `<button data-tab="${i}" aria-pressed="${i === S.category}" class="${i === S.category ? "selected" : ""}">${t}</button>`).join("")}<span>${note}</span></div>
+ <div class="forge"><div id="shelf">${keys
+   .map((k) => {
+     const { name, mine, price, active } = product(k);
+     return `<button data-inspect="${k}" aria-pressed="false">${isHero(k) ? figure(k) : icon(k, !!forms[k])}<b>${name}</b><span>${active ? "In uso" : mine ? "✓" : coins(price)}</span></button>`;
+   })
+   .join("")}</div><div id="inspection"></div></div>`;
+  inspect(key);
 }

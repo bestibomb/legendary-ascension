@@ -35,7 +35,7 @@ export function initAtlas() {
     dialog.innerHTML = `<header><h2>WORLDS <small>0${index + 1} / 07</small></h2><button aria-label="Close">✕</button></header>
  <section><nav>${worlds.map((v, i) => `<button data-world="${i}" aria-pressed="${index === i}"><small>0${i + 1}</small> ${v.name} <i>${progress.worlds[v.id].clears ? "✓" : progress.worlds[v.id].open || (S.dev && loadout.unlocked) ? "›" : "◇"}</i></button>`).join("")}</nav>
  <article><canvas width="640" height="200"></canvas>
- <div class="dossier">
+ <div class="worldDetails">
  <small>DIFFICULTY ${w.level}/5　 ·　 ${w.mult.toFixed(2)}× COSMIC COINS</small>
  <h2>${w.name}</h2><p>${w.description}</p>
  <b>${w.event || "Classic"}</b>　${w.hazards.map((h) => h.name).join(" / ") || "No environmental hazards"}

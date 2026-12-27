@@ -1,5 +1,4 @@
 import { maximum, critical, size, rateBonus } from "../heroes/registry";
-import { paths } from "../ui/dom";
 import { slow, power, dragonScale, tier } from "./balance";
 import { fireRate, speed, healAmount, damage } from "./balance";
 import { S } from "./../game/state";
@@ -137,10 +136,7 @@ export const palette = ["#e5e9ff", "#48afff", "#dc79ff", "#d9dde2"];
 export const colorOf = (k: string) => palette[rank(k)];
 export const nameOf = (k: string) =>
   evolved(k) ? forms[k]?.[0] || legends[k][2] : upgrades[k][0];
-paths.regen = paths.heal;
-paths.vitality = paths.heart;
-for (let [k, [name, c, evo, desc, final, path]] of Object.entries(legends)) {
-  paths[k] = path;
+for (let [k, [name, c, evo, desc, final]] of Object.entries(legends)) {
   upgrades[k] = [
     name,
     c,
@@ -170,8 +166,3 @@ for (let [k, [name, c, evo, desc, final, path]] of Object.entries(legends)) {
   ];
 }
 Object.assign(upgrades, bonuses);
-Object.assign(paths, {
-  shield: paths.heart,
-  sweep: paths.magnet,
-  boost: paths.rate,
-});

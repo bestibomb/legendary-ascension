@@ -115,6 +115,58 @@ async function verify() {
       await p.waitForSelector("dialog[open]");
       await p.waitForTimeout(230);
       await shot(id);
+      if (id === "worlds") {
+        for (const [width, height] of [
+          [1414, 855],
+          [390, 844],
+          [844, 390],
+        ]) {
+          await p.setViewportSize({ width, height });
+          await p.waitForTimeout(300);
+          for (let i = 0; i < 7; i++) {
+            await click(`#atlas [data-world="${i}"]`);
+            const gap = await p.locator("#atlas").evaluate((dialog) => {
+              dialog.scrollTop = dialog.scrollHeight;
+              const bottom =
+                dialog.getBoundingClientRect().top +
+                dialog.clientTop +
+                dialog.clientHeight;
+              const last = Math.max(
+                ...[...dialog.querySelectorAll("nav button,#chooseWorld")].map(
+                  (b) => b.getBoundingClientRect().bottom,
+                ),
+              );
+              return bottom - last;
+            });
+            assert(
+              gap >= -1 && gap <= 25,
+              `World ${i + 1}, ${width}px, bottom gap ${gap}px`,
+            );
+          }
+          await shot("worlds-end-" + width);
+        }
+        await p.setViewportSize({ width: 1280, height: 760 });
+      }
+      if (id === "catalog") {
+        const legendary = p.locator("#library button:has(.chrome)");
+        assert.equal(await legendary.count(), 10);
+        for (const row of await legendary.all()) {
+          await row.click();
+          assert.equal(await row.getAttribute("aria-pressed"), "true");
+          assert(
+            await row.locator(".chrome").evaluate((label) => {
+              const style = getComputedStyle(label);
+              return (
+                label.textContent.trim() &&
+                style.backgroundClip === "text" &&
+                style.backgroundImage !== "none"
+              );
+            }),
+          );
+        }
+        await click("#library button[value=laser]");
+        await shot("catalog-laser");
+      }
       if (id === "heroes") {
         const blur = await p
           .locator("#overlay")
@@ -158,6 +210,7 @@ async function verify() {
     await click("#devClose");
     await click("#shop");
     await click('[data-tab="0"]');
+    await click('[data-inspect="thunder"]');
     await click('[data-buy="thunder"]');
     await p.waitForSelector(".sheet[open]");
     await p.waitForTimeout(250);
