@@ -24,6 +24,7 @@ type Legend = [string, string, string, string, string, string];
 type Schedule = [number, string, string, number, string[]?];
 type HitCallback = (e: Enemy) => void;
 interface Profile {
+  mastery?: import("./ascension/mastery").Mastery;
   vault: import("./equipment/loadouts").Vault;
   version: number;
   heroes: HeroId[];
@@ -42,6 +43,7 @@ interface Dev extends Pick<
   "coins" | "abilities" | "evolutions" | "heroes" | "selectedHero"
 > {
   vault?: Profile["vault"];
+  mastery?: import("./ascension/mastery").Mastery;
   god: boolean;
   disablePassives?: boolean;
   stress?: boolean;

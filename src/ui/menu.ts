@@ -1,5 +1,5 @@
 import { clock } from "../game/math";
-import { progress } from "../save/profile";
+import { progress, account } from "../save/profile";
 import { worlds } from "../worlds/registry";
 import { prices } from "../game/config";
 import { heroPrices } from "../config/balance.json";
@@ -13,6 +13,10 @@ const symbols = {
   relics: "M2 9l5-5h10l5 5-10 12Z M2 9h20 M12 21 8 9l4-5 4 5-4 12",
   catalog: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
   shop: "M3 10l2-6h14l2 6q-3 5-6 0-3 5-6 0-3 5-6 0 M5 12v8h14v-8 M10 20v-5h4v5",
+  challenges:
+    "M6 4h12v5a6 6 0 0 1-12 0Z M6 6H2q0 7 6 7 M18 6h4q0 7-6 7 M12 15v5 M7 20h10",
+  modifiers:
+    "M3 7h3m5 0h10M3 17h10m5 0h3 M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0 M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
   records: "M3 3v18h18 M8 16v-4 M13 16V5 M18 16V9",
 };
 function panel(title: string) {
@@ -50,15 +54,26 @@ export function initMenu() {
   };
 }
 export function confirmPurchase(key: string, accept: () => void) {
+  const wallet = account();
   const dialog = panel("Conferma acquisto");
   const name = $("tile-" + key).querySelector("h2")!.textContent;
   const price = isHero(key) ? heroPrices[key] : prices[key];
   dialog.querySelector("section")!.innerHTML =
     `<p></p><form method="dialog"><button autofocus>Annulla</button><button value="buy">Acquista</button></form>`;
   dialog.querySelector("p")!.textContent =
-    name + " · " + price.toLocaleString("it-IT") + " Cosmic Coins";
+    name +
+    " · " +
+    price.toLocaleString("it-IT") +
+    " Cosmic Coins · Saldo dopo l’acquisto " +
+    (wallet.coins - price).toLocaleString("it-IT") +
+    " CC";
   dialog.addEventListener("close", () => {
-    if (dialog.returnValue === "buy") accept();
+    if (
+      dialog.returnValue === "buy" &&
+      wallet === account() &&
+      price === (isHero(key) ? heroPrices[key] : prices[key])
+    )
+      accept();
   });
   dialog.showModal();
 }

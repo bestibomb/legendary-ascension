@@ -1,3 +1,4 @@
+import { run, waveSize } from "../ascension/run";
 import { mix } from "../worlds/units";
 import { clamp, rand, tau, dir, offset } from "./../game/math";
 import { S } from "./../game/state";
@@ -12,7 +13,8 @@ export function spawn(type: number, d: number, a: number) {
   const elite =
     type !== 3 &&
     S.time > 65 &&
-    Math.random() < Math.min(0.62, S.time / 680) + lateScale() * 0.24;
+    Math.random() <
+      Math.min(0.62, S.time / 680) + lateScale() * 0.24 + run.elite;
   const hp = Math.round(
     [16, 105, 46, 1300, 52, 136, 68][type] *
       (1 +
@@ -20,7 +22,8 @@ export function spawn(type: number, d: number, a: number) {
         Math.min(S.time, 600) ** 2 * 0.000016 +
         Math.max(0, S.time - 600) * 0.026 +
         Math.max(0, S.time - 1200) * 0.05) *
-      (elite ? 1.65 : 1),
+      (elite ? 1.65 : 1) *
+      (type === 3 ? 1 : run.blood),
   );
   const e: Enemy = {
     stage: 1,
@@ -71,6 +74,7 @@ export function wave() {
     type === 0
       ? 2 + Math.floor(rand(0, 2)) + Math.min(4, Math.floor(S.time / 32))
       : 1;
+  count = waveSize(count);
   for (let i = 0; i < count && S.enemies.length < 260; i++)
     if (!mix(a + i * 0.15)) spawn(type, rand(395, 550), a + i * 0.15);
   if (

@@ -1,3 +1,7 @@
+import { run as currentRun, charges, effects } from "../ascension/run";
+import { upgradePool } from "../ascension/pool";
+import { levelUp } from "../systems/progression";
+import { need } from "../abilities/balance";
 import { equipmentLab } from "../equipment/ui";
 import {
   roster,
@@ -182,6 +186,14 @@ export function initDev() {
     $("sampleEvo").textContent =
       S.mode === "home" ? "Chrome Ascension" : "Evolvi in arena";
     info();
+    $("devPool").textContent =
+      S.mode === "home"
+        ? "Start a test run to inspect the pool."
+        : JSON.stringify(effects(currentRun.active)) +
+          " · Eligible: " +
+          upgradePool().join(", ") +
+          " · " +
+          JSON.stringify(currentRun.uses);
     $("devPanel").showModal();
   };
   $("devPanel").onclose = () => {
@@ -227,6 +239,20 @@ export function initDev() {
     $("kit").innerHTML = kit();
     hud();
   }
+  $("devChallenges").onclick = () => $("challenges").click();
+  $("devMods").onclick = () => $("modifiers").click();
+  $("devRefill").onclick = () => {
+    if (S.dev) {
+      currentRun.uses = { ...charges };
+      $("devPool").textContent =
+        "Refilled · " + JSON.stringify(currentRun.uses);
+    }
+  };
+  $("devDraw").onclick = () =>
+    run(() => {
+      S.p.xp = Math.max(need(), S.p.xp);
+      levelUp();
+    });
   $("devStart").onclick = () => run(() => {}, true);
   function clearPowers() {
     S.fields = S.fields.filter((f) => f.hostile);

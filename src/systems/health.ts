@@ -1,3 +1,4 @@
+import { run } from "../ascension/run";
 import { risk, healing, has } from "../equipment/modifiers";
 import { onDamage, trigger } from "../equipment/runtime";
 import { resistance, size } from "../heroes/registry";
@@ -30,12 +31,12 @@ export function sustain() {
     tone(290, 940, 0.36, 0.15);
   }
   let M = S.p.mods;
-  if (M.regen && S.tick % 60 === 0)
+  if (!run.curse && M.regen && S.tick % 60 === 0)
     restore(
       S.p.max * (0.0015 + 0.0015 * M.regen) * (S.p.asc.regen ? 2 : 1),
       true,
     );
-  if (S.p.asc.regen && due("heart", 11)) {
+  if (!run.curse && S.p.asc.regen && due("heart", 11)) {
     restore(S.p.max * 0.12);
     ring(S.p.x, S.p.y, 148, "#4cff91", 0.7);
   }
@@ -59,6 +60,7 @@ export function hurt(n: number) {
     ring(S.p.x, S.p.y, 60, "#ffb35a");
     return;
   }
+  run.damaged = true;
   S.p.hurtAt = S.time;
   S.p.hp = Math.max(0, S.p.hp - n);
   if (!S.p.hp && S.p.asc.regen && !S.p.rescued) {

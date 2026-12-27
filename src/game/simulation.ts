@@ -12,7 +12,7 @@ import { dt, bound } from "./config";
 import { climateStep, terrain } from "../worlds/environment";
 import { act } from "../worlds/units";
 import { active } from "../worlds/registry";
-import { award } from "./../save/profile";
+import { award, trackTime } from "./../save/profile";
 import { speed, power, pull, xpFactor, need } from "./../abilities/balance";
 import { clamp, rand, tau, dir, dist2, compact } from "./math";
 import { sustain, hurt } from "./../systems/health";
@@ -35,7 +35,10 @@ import { arena } from "./../render/arena";
 export function step() {
   if (fx.interpolation) snapshot();
   S.time = ++S.tick * dt;
-  if (S.tick % 3600 === 0) award(15);
+  if (S.tick % 3600 === 0) {
+    trackTime();
+    award(15);
+  }
   let [dx, dy] = S.dev?.benchmark ? [0, 0] : movement();
   const stride =
     (speed() *

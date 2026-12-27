@@ -1,3 +1,4 @@
+import { run } from "../ascension/run";
 import { maxFactor } from "../equipment/modifiers";
 import { heroPrices, weapons } from "../config/balance.json";
 import { S } from "../game/state";
@@ -78,7 +79,9 @@ export const weapon = () => weapons[hero().weapon];
 export const mods = () => (S.p?.passives ? hero().stats : base);
 export const size = (n: number) => n * mods().area;
 export const maximum = (n = S.p.mods.vitality, evolved = !!S.p.asc.vitality) =>
-  Math.round((100 + n * 10 + (evolved ? 60 : 0)) * mods().hp * maxFactor());
+  Math.round(
+    (100 + n * 10 + (evolved ? 60 : 0)) * mods().hp * maxFactor() * run.glass,
+  );
 export const critical = (primary: boolean, n = S.p.mods.power) =>
   Math.min(1, 0.09 + (primary ? n * 0.02 : 0) + mods().crit);
 export const resistance = () =>

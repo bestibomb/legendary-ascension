@@ -1,3 +1,4 @@
+import { run } from "../ascension/run";
 import {
   areaBonus,
   enemySpeed,
@@ -103,6 +104,7 @@ export function hit(
       life: 0.24,
       death: e.type,
     });
+  const hpAtKill = S.p.hp;
   award(S.kills % 100 === 0 ? 10 : 0, true);
   if (S.kills % 9 === 0 && S.p.hp > 0 && S.p.hp < S.p.max) {
     S.p.healAt = S.time;
@@ -110,7 +112,7 @@ export function hit(
   }
   burst(e.x, e.y, e.unit ? e.c : colors[e.type], e.id != null ? 80 : 9);
   if (e.type === 6 && !e.child) split(e);
-  if (e.id != null) defeatedBoss(e);
+  if (e.id != null) defeatedBoss(e, hpAtKill);
   else
     drop(e.x, e.y, e.child ? 1 : (e.unit?.xp ?? [2, 6, 5, 0, 5, 8, 6][e.type]));
 }
@@ -129,7 +131,7 @@ export function projectile(e: Enemy, a: number, v: number, r = 6) {
     });
 }
 export function move(e: Mover, a: number, v: number) {
-  v *= (e.mult ?? 1) * enemySpeed();
+  v *= (e.mult ?? 1) * enemySpeed() * (e === S.p ? 1 : run.frenzy);
   e.x += Math.cos(a) * v * dt;
   e.y += Math.sin(a) * v * dt;
 }

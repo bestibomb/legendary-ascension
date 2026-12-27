@@ -231,7 +231,7 @@ it.runIf(!!import.meta.env.VITE_LONG_RUN).each(worlds)(
         } else if (S.mode === "reward" || S.mode === "upgrade") choose(0);
         else break;
       }
-      console.log("Full run", S.time, S.defeated, S.kills, events, S.mode);
+      console.log("Full run", S.time, S.defeated, S.kills, events, S.mode, S.earned);
       expect(S.p.gear.damage).toBeGreaterThan(0);
       expect(S.mode).toBe("victory");
       expect(S.defeated).toBe(8);
@@ -304,3 +304,49 @@ it("defers events through boss fights and resets world effects", () => {
   expect(S.fields).toHaveLength(0);
   expect(storm()).toBe(false);
 });
+
+import { held } from "../src/game/config";
+it.runIf(!!import.meta.env.VITE_ECONOMY)(
+  "samples fresh Arena runs",
+  () => {
+    const original = Math.random;
+    try {
+      for (let i = 0; i < 12; i++) {
+        Math.random = randomSeed(100 + i);
+        selectWorld(worlds[0]);
+        S.mode = "play";
+        Object.assign(progress, {
+          coins: 0,
+          kills: 0,
+          abilities: [],
+          evolutions: [],
+          vault: normalize(),
+        });
+        resetWorld("vanguard");
+        while (S.tick < 72000 && S.p.hp > 0) {
+          if (S.mode === "play") {
+            held.clear();
+            if (i >= 6)
+              held.add(
+                ["KeyW", "KeyD", "KeyS", "KeyA"][Math.floor(S.tick / 120) % 4],
+              );
+            step();
+          } else if (["upgrade", "reward"].includes(S.mode)) choose(0);
+          else break;
+        }
+        console.log(
+          "Economy",
+          i,
+          Math.floor(S.time),
+          S.kills,
+          S.defeated,
+          progress.coins,
+        );
+      }
+    } finally {
+      held.clear();
+      Math.random = original;
+    }
+  },
+  120000,
+);

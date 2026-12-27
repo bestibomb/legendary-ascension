@@ -651,3 +651,65 @@ body[data-mode="home"] #tools {
     bottom: auto;
   }
 }
+
+/* V5.0.1 · A fourth row in the original two-column launch grid. */
+#homeNav button span:empty {
+  display: none;
+}
+#homeNav button span {
+  margin-left: auto;
+}
+#home:has(#challenges) {
+  --sizeKey: clamp(44px, 5.55vh, 72px);
+  --gap: clamp(6px, 1.05vh, 16px);
+}
+@media (max-height: 700px) {
+  body:not(.verticalMenu) #home .controls {
+    display: none;
+  }
+}
+@media (max-height: 570px) {
+  body:not(.verticalMenu) #home .launch {
+    top: auto;
+    bottom: var(--bottom);
+  }
+}
+@media (max-height: 509px) and (orientation: landscape) {
+  body.short #home:has(#challenges) {
+    --sizeKey: clamp(35px, calc((100vh - 139px) / 5.26), 44px);
+    --gap: 5px;
+  }
+  .short #homeNav button {
+    min-height: var(--sizeKey);
+  }
+  .short #logo {
+    width: clamp(62px, calc((100vh - 320px) * 1.3), 180px);
+  }
+}
+@media (max-height: 370px) and (orientation: landscape) {
+  .short .brand span {
+    display: none;
+  }
+}
+@media (max-height: 760px) and (orientation: portrait) {
+  .verticalMenu #home .launch {
+    bottom: calc(var(--bottom) + 37px);
+  }
+  .verticalMenu #home:has(#challenges) {
+    --gap: 5px;
+  }
+}
+@media (max-height: 660px) and (orientation: portrait) {
+  .verticalMenu #home .launch {
+    bottom: var(--bottom);
+  }
+  .verticalMenu #devOpen {
+    top: calc(var(--top) + 52px);
+    bottom: auto;
+  }
+}
+@media (max-height: 560px) and (orientation: portrait) {
+  .verticalMenu #home:has(#challenges) {
+    --sizeKey: 7.5vh;
+  }
+}
