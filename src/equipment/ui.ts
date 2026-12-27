@@ -20,7 +20,7 @@ export function initVault() {
   const d = document.createElement("dialog");
   d.id = "vault";
   d.setAttribute("aria-label", "Relics & Artifacts");
-  d.innerHTML = `<header><div><small>V4.5 / COLLECTION</small><h2>Relics & Artifacts</h2></div><b></b><button aria-label="Close">✕</button></header>
+  d.innerHTML = `<header><div><small>V5.0.1 / COLLECTION</small><h2>Relics & Artifacts</h2></div><b></b><button aria-label="Close">✕</button></header>
 <section><div class="rack"><nav><select aria-label="Hero loadout"></select><select aria-label="Category">${opts(["All types", ...categories])}</select><select aria-label="Rarity">${opts(["All rarities", ...tiers])}</select></nav><div class="slots"></div><div class="inventory"></div></div><article></article></section>`;
   document.body.append(d);
   const [hero, type, rarity] = d.querySelectorAll("select"),

@@ -1,3 +1,4 @@
+import { run } from "../ascension/run";
 import { reward } from "../equipment/rewards";
 import { active as w } from "../worlds/registry";
 import { encounter } from "../worlds/boss";
@@ -139,6 +140,7 @@ export function arrival(id: number) {
   S.seenBoss.add(id);
   let [, name, c, hp] = w.timeline[id],
     e = spawn(3, 315, rand(0, tau));
+  hp = Math.round(hp * run.fury);
   Object.assign(e, {
     id,
     name,
@@ -163,7 +165,7 @@ export function arrival(id: number) {
       : name.toUpperCase(),
   );
 }
-export function defeatedBoss(e: Enemy) {
+export function defeatedBoss(e: Enemy, hpAtKill = S.p.hp) {
   if (!S.bosses.includes(e)) return;
   award(
     e.id === 7 ? 750 : e.id === 6 ? 250 : 100,
@@ -171,6 +173,7 @@ export function defeatedBoss(e: Enemy) {
     true,
     e.id === 7,
     e.id,
+    hpAtKill,
   );
   reward(e.id === 7 ? "final" : "boss");
   S.bosses = S.bosses.filter((b) => b !== e);

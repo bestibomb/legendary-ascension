@@ -4,7 +4,8 @@ import { release } from "../ui/input";
 import { quiet } from "../worlds/ambience";
 import { resetClimate } from "../worlds/environment";
 import { active, loadout, heroes } from "../worlds/registry";
-import { resetCurrency } from "../save/profile";
+import { run, resetRun, modifiers } from "../ascension/run";
+import { resetCurrency, mastery } from "../save/profile";
 import { S } from "./state";
 import { balance, flushRun, progress, selectedHero } from "./../save/profile";
 import { $, icon } from "./../ui/dom";
@@ -24,6 +25,24 @@ export function state(name: Mode) {
   $("modal").scrollTop = 0;
   if (name !== "play") quiet();
   S.mode = name;
+  if (name === "home") {
+    resetRun();
+    $("milestone").hidden = true;
+  }
+  $("tactical").hidden = !selecting();
+  $("activeMods").hidden =
+    !run.active.length || !["pause", "over", "victory"].includes(name);
+  if (!$("activeMods").hidden)
+    $("activeMods").textContent =
+      run.active
+        .map(
+          (k) =>
+            modifiers[k][0] + (name === "pause" ? " · " + modifiers[k][2] : ""),
+        )
+        .join("  /  ") +
+      " · +" +
+      run.bonus +
+      "% CC";
   if (name === "home")
     $("route").textContent = heroes[loadout.hero] + " · " + active.name;
   balance();
@@ -49,6 +68,7 @@ export function resetWorld(
   passives = !S.dev?.disablePassives,
 ) {
   document.querySelectorAll(".legendFlash").forEach((el) => el.remove());
+  resetRun(S.demo ? [] : mastery().selected);
   S.seenBoss = new Set();
   S.earned = 0;
   S.bonusPick = false;
@@ -180,6 +200,9 @@ export function gameOver(win = false) {
           ]
         : []),
       ["Evolved", lg.filter(evolved).length],
+      ...(run.active.length
+        ? [["Modifier bonus (included)", "+" + run.extra + " CC"]]
+        : []),
       [S.testRun ? "Test coins" : "Cosmic Coins", "+" + S.earned],
     ]
       .map(([k, v]) => "<div>" + k + "<strong>" + v + "</strong></div>")

@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <title>Legendary Ascension · Void Rush</title>
+    <title>LEGENDARY ASCENSION V5.0.1 · MASTERY &amp; REPLAYABILITY</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/styles/game.css" />
   </head>
@@ -51,7 +51,7 @@
       <div id="gearReveal" role="status"></div>
       <main id="home">
         <div class="brand">
-          <span>LEGENDARY ASCENSION</span
+          <span>LEGENDARY ASCENSION V5.0.1</span
           ><canvas
             id="logo"
             width="900"
@@ -72,6 +72,10 @@
             <button id="catalog">Abilità</button>
             <button id="shop">Shop</button>
             <button id="records">Statistiche</button>
+            <button id="challenges">
+              Challenges<span id="claimReady" hidden> ✦</span>
+            </button>
+            <button id="modifiers">Modifiers<span id="modCount"></span></button>
           </nav>
         </div>
         <div class="controls">
@@ -121,6 +125,11 @@
           <div class="tag" id="label"></div>
           <h1 id="heading"></h1>
           <div id="cards"></div>
+          <div id="tactical" hidden>
+            <div id="tactics"></div>
+            <div role="status" id="tacticHint"></div>
+          </div>
+          <div id="activeMods" hidden></div>
           <div id="results"></div>
           <button id="resume" class="action"></button
           ><button id="endless" class="action" hidden>PLAY ENDLESS</button
@@ -128,6 +137,8 @@
         </div>
       </section>
     </div>
+    <div id="milestone" role="status" hidden></div>
+    <dialog id="mastery" aria-labelledby="masterTitle"></dialog>
     <dialog id="overlay" aria-labelledby="sectionTitle">
       <header>
         <h2 id="sectionTitle"></h2>
@@ -168,6 +179,15 @@
       </header>
       <main>
         <p id="devInfo"></p>
+        <details>
+          <summary>V5.0 · Mastery lab</summary>
+          <button id="devChallenges">Simulate / claim</button>
+          <button id="devMods">Next run modifiers</button>
+          <button id="devNotify">Preview notification</button>
+          <button id="devDraw">Test level-up</button>
+          <button id="devRefill">Refill tactics</button>
+          <p id="devPool"></p>
+        </details>
         <div>
           <button id="devAll">Sblocca tutto</button
           ><button id="devMoney">+100.000 Coins test</button>

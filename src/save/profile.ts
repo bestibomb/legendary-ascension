@@ -1,3 +1,11 @@
+import { run, payout } from "../ascension/run";
+import {
+  historyLimit,
+  normalizeMastery,
+  syncHistory,
+  update,
+  notify,
+} from "../ascension/mastery";
 import { normalize } from "../equipment/loadouts";
 import {
   normalizedHeroes,
@@ -10,7 +18,7 @@ import { records, recordBoss } from "../worlds/progression";
 import { S } from "./../game/state";
 import { $ } from "./../ui/dom";
 import { saveKey, prices, DEV_MODE_ENABLED } from "./../game/config";
-import { legends, forms } from "../config/balance.json";
+import { legends, forms, starterBonus } from "../config/balance.json";
 export function storageWarning() {
   S.sessionOnly = true;
   $("saveWarn").hidden = false;
@@ -42,7 +50,8 @@ export function readProgress() {
   const ids = normalizedHeroes(
     data.version === 2 && !data.heroes ? roster : data.heroes,
   );
-  return {
+  const profile = {
+    mastery: normalizeMastery(data.mastery),
     heroes: ids,
     selectedHero: validSelection(
       ids,
@@ -64,6 +73,8 @@ export function readProgress() {
     wins: count(data.wins),
     best: count(data.best) || count(Math.floor(S.best)),
   };
+  syncHistory(profile);
+  return profile;
 }
 export const progress = readProgress();
 export function restoreSelection() {
@@ -75,9 +86,21 @@ export function restoreSelection() {
   loadout.hero = roster.indexOf(progress.selectedHero);
 }
 restoreSelection();
-let remainder = 0;
+export function mastery() {
+  if (!S.dev) return progress.mastery;
+  return (S.dev.mastery ??= normalizeMastery());
+}
+export function recordEvolution() {
+  if (S.demo || S.testRun || S.dev) return;
+  const m = progress.mastery;
+  update(m, "evolutions", (m.values.evolutions || 0) + 1, notify);
+  update(m, "peak", ++run.evolutions, notify);
+  persist();
+}
+let remainder = 0,
+  plain = 0;
 export function resetCurrency() {
-  remainder = 0;
+  remainder = plain = 0;
 }
 export function persist() {
   if (S.sessionOnly) return;
@@ -109,7 +132,6 @@ export function selectHero(id: HeroId) {
 }
 export function owned(k: string) {
   return (
-    k === "hole" ||
     k === "power" ||
     k === "magnet" ||
     account()[Object.hasOwn(legends, k) ? "abilities" : "evolutions"].includes(
@@ -118,6 +140,11 @@ export function owned(k: string) {
   );
 }
 export function balance() {
+  const m = mastery();
+  $("modCount").textContent = m.selected.length
+    ? String(m.selected.length)
+    : "";
+  $("claimReady").hidden = Object.keys(m.completed).length <= m.claimed.length;
   $("wallet").textContent = account().coins.toLocaleString("it-IT");
   $("devFlag").hidden = !S.dev;
   $("devOpen").hidden =
@@ -130,11 +157,27 @@ export function award(
   bossKill = false,
   win = false,
   bossId = -1,
+  hpAtKill = S.p?.hp,
 ) {
   if (S.demo) return;
-  const cents = coins * Math.round(active.mult * 100) + remainder;
-  coins = Math.floor(cents / 100);
-  remainder = cents % 100;
+  // Lifetime milestones use the existing kill counter. No retroactive grants.
+  const next = progress.kills + 1;
+  if (
+    kill &&
+    !S.testRun &&
+    !S.dev &&
+    next <= starterBonus.limit &&
+    next % starterBonus.interval === 0
+  )
+    coins += starterBonus.coins;
+  if (coins) {
+    const paid = payout(coins, active.mult, run.bonus, remainder);
+    const baseline = payout(coins, active.mult, 0, plain);
+    remainder = paid.remainder;
+    plain = baseline.remainder;
+    coins = paid.coins;
+    run.extra += coins - baseline.coins;
+  }
   if (bossKill && !S.testRun && !S.dev)
     coins += recordBoss(progress.worlds, active, bossId);
   S.earned += coins;
@@ -143,10 +186,57 @@ export function award(
   progress.kills += +kill;
   progress.bosses += +bossKill;
   progress.wins += +win;
-  if (coins) persist();
+  const m = progress.mastery;
+  let completed = false;
+  if (kill) completed = update(m, "kills", progress.kills, notify);
+  if (bossKill) {
+    update(m, "bosses", progress.bosses, notify);
+    if (hpAtKill > 0 && hpAtKill < S.p.max * 0.1)
+      update(m, "clutch", 1, notify);
+  }
+  if (win) {
+    update(m, "wins", progress.wins, notify);
+    const hero = S.p.hero;
+    update(m, hero, (m.values[hero] || 0) + 1, notify);
+    m.lastWin = run.active.slice();
+    if (run.active.length) m.modifiedWins++;
+    update(m, "modified", run.active.length, notify);
+    if (active.id !== "arena")
+      update(m, active.id as import("../ascension/catalog").Metric, 1, notify);
+    update(
+      m,
+      "worlds",
+      Object.values(progress.worlds).filter((r) => r.clears).length,
+      notify,
+    );
+  }
+  if (coins || completed || bossKill || win) persist();
+}
+export function trackTime() {
+  if (S.demo || S.testRun || S.dev) return;
+  const m = progress.mastery,
+    t = Math.floor(S.time);
+  update(m, "survival", t, notify);
+  if (!run.damaged) update(m, "clean", Math.min(t, 300), notify);
+  if (S.forever) update(m, "endless", t, notify);
 }
 export function flushRun() {
   if (!S.demo && !S.testRun && !S.dev && S.mode !== "home" && S.p) {
+    trackTime();
+    // Update the same snapshot on visibility changes and after continuing into Endless.
+    const recent = progress.mastery.recent;
+    if (run.recorded) recent.shift();
+    recent.unshift({
+      mods: run.active.slice(),
+      hero: S.p.hero,
+      biome: active.id,
+      seconds: Math.floor(S.time),
+      cleared: S.won,
+      endless: S.forever,
+      bonusCoins: run.extra,
+    });
+    recent.splice(historyLimit);
+    run.recorded = true;
     progress.heroBest[S.p.hero] = Math.max(
       progress.heroBest[S.p.hero] || 0,
       Math.floor(S.time),

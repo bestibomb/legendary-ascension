@@ -1,8 +1,9 @@
+import { update } from "../ascension/mastery";
 import { heroCards, portraits } from "../heroes/panel";
 import { isHero } from "../heroes/registry";
-import { heroPrices } from "../config/balance.json";
+import { heroPrices, starterBonus } from "../config/balance.json";
 import { prices } from "./../game/config";
-import { owned, account, persist, balance } from "./../save/profile";
+import { owned, account, persist, balance, progress } from "./../save/profile";
 import { S } from "./../game/state";
 import { legends, forms, upgrades } from "./../abilities/catalog";
 import { audioStart, tune } from "./../audio/synth";
@@ -18,7 +19,7 @@ export function buy(k: string) {
   if (
     price == null ||
     !Number.isSafeInteger(price) ||
-    price < 0 ||
+    price <= 0 ||
     !Number.isSafeInteger(a.coins) ||
     a.coins < price ||
     S.demo
@@ -32,7 +33,10 @@ export function buy(k: string) {
     a[legends[k] ? "abilities" : "evolutions"].push(k);
   }
   a.coins -= price;
-  if (!S.dev) persist();
+  if (!S.dev) {
+    update(progress.mastery, "collection", a.abilities.length);
+    persist();
+  }
   return true;
 }
 export function purchase(k: string) {
@@ -93,8 +97,10 @@ export function renderShop() {
     ? heroCards()
     : Object.keys(prices)
         .filter((k) => !!forms[k] === !!S.category)
+        .sort((a, b) => prices[a] - prices[b])
         .map((k) => {
-          let mine = owned(k),
+          let missing = prices[k] - account().coins,
+            mine = owned(k),
             native = legends[k],
             name = native ? upgrades[k][0] : forms[k][0];
           let desc = native ? entries[k][0] : entries[k][3];
@@ -127,17 +133,19 @@ export function renderShop() {
             (S.mode === "home" ? "" : " disabled") +
             ">Preview</button>" +
             (mine
-              ? '<span class="owned">' +
-                (k === "hole" ? "GRATIS" : "OWNED") +
-                "</span>"
+              ? '<span class="owned">' + "OWNED" + "</span>"
               : '<button title="Acquista" class="pill cash" data-buy="' +
                 k +
                 '" ' +
                 (account().coins < prices[k] ? "disabled" : "") +
                 ">" +
-                prices[k] +
+                prices[k].toLocaleString("it-IT") +
                 "</button>") +
-            "</footer></article>"
+            "</footer>" +
+            (!mine && missing > 0
+              ? `<small class="shortfall">Mancano ${missing.toLocaleString("it-IT")} CC</small>`
+              : "") +
+            "</article>"
           );
         })
         .join("");
@@ -157,7 +165,9 @@ export function renderShop() {
           ? "Seleziona un eroe per la prossima partita."
           : S.category
             ? "Sblocca le carte Ascension per il livello 10."
-            : "Gli acquisti aggiungono carte alle ricompense.") +
+            : progress.kills < starterBonus.limit
+              ? `+${starterBonus.coins} CC base ogni ${starterBonus.interval} eliminazioni · ${progress.kills}/${starterBonus.limit}`
+              : "Gli acquisti aggiungono carte alle ricompense.") +
     '</span></div><div id="shelf">' +
     tiles +
     "</div>";

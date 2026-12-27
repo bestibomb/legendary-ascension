@@ -1,8 +1,10 @@
-# Void Rush · Legendary Ascension
+# LEGENDARY ASCENSION V5.0.1
 
 Survive a 20-minute run, defeat eight bosses and take your build into Endless mode. Pick from 19 abilities, upgrade each through ten levels and unlock their legendary forms. The shop lets you try an ability before spending coins.
 
 ## Dark Chrome interface
+
+Preserve the [Dark Chrome visual baseline and reference screenshots](docs/visual-baseline/README.md) when adding features. The V5.0.1 restoration uses the original interface from commit `844f161` with a fourth navigation row for Challenges and Modifiers.
 
 Choose **Heroes** and **Worlds** before pressing **Play**. The caption beneath the character shows the active loadout and arena. **Statistiche** reads the existing profile and shows best times, boss defeats and clears per world. **FX** opens graphics and touch settings. On smaller screens, swipe the world list or ability names horizontally.
 
@@ -11,6 +13,10 @@ Use Tab and Shift+Tab to move between controls, Enter or Space to activate the f
 The title renderer caches a softened city at viewport changes and draws the character separately at the current rendering resolution. The system reduced-motion preference freezes decorative movement on the title screen. Reduced flashes and low graphics also suppress foreground sparks and backdrop filters.
 
 For a regression pass, run `npm run build` and `npm test`. Use `VITE_LONG_RUN=1 npm test` to include campaign simulations for all seven worlds. Serve `dist/` over HTTP to compare the bundled index and portable play page. Check keyboard focus after changing shop tabs, selecting a hero and changing gear. Rotate with a dialog open, return to the menu, then start and pause a run.
+
+## V5.0 · MASTERY & REPLAYABILITY
+
+Track 30 permanent challenges, combine up to three of eight optional difficulty modifiers for extra Cosmic Coins, and shape each build with four tactical actions. Reroll, Banish, Lock and Skip offer new ways to replay the same seven worlds. See the [V5.0 catalog and rules](MASTERY.md).
 
 ## V4.5 · Relics & Artifacts
 

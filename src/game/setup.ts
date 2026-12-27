@@ -14,7 +14,10 @@ import { clock } from "./math";
 import { soundUI, mute } from "./../audio/synth";
 import { evolved } from "./../abilities/catalog";
 
-import { advance, choose } from "./../systems/progression";
+import { initMastery } from "../ascension/ui";
+import "../styles/mastery.css";
+import { run } from "../ascension/run";
+import { advance, targetCard, cancelTarget } from "./../systems/progression";
 import { progress, flushRun, persist, balance } from "./../save/profile";
 import { renderShop, purchase } from "./../shop/store";
 import { preview } from "./../shop/preview";
@@ -107,6 +110,7 @@ export function setup() {
   }
   initVault();
   initAtlas();
+  initMastery();
   initDev();
   $("library").onclick = (e) => {
     let b = (e.target as HTMLElement).closest("button");
@@ -146,6 +150,10 @@ export function setup() {
     if (k.startsWith("Arrow")) e.preventDefault();
     held.add(k);
     if (e.repeat) return;
+    if (selecting() && run.target && k === "Escape") {
+      cancelTarget();
+      return;
+    }
     if (k === "KeyM") mute();
     if (k === "Escape" || k === "KeyP") pause();
     if (k === "Enter" && document.activeElement?.tagName !== "BUTTON") {
@@ -154,7 +162,7 @@ export function setup() {
       else if (S.mode === "pause") pause();
     }
     if (selecting() && /^(Digit|Numpad)[123]$/.test(k))
-      choose(+k.slice(-1) - 1);
+      targetCard(+k.slice(-1) - 1);
   });
   addEventListener("keyup", (e) => held.delete(e.code));
   addEventListener("blur", loseFocus);

@@ -124,7 +124,7 @@ it("scales healing and consumes emergency recovery once", () => {
 });
 it("checks purchase price and ownership, reload and test wallet", () => {
   expect(saveKey).toBe("legendary_ascension_phaser_v1");
-  expect(owned("hole")).toBe(true);
+  expect(owned("hole")).toBe(false);
   expect(owned("star")).toBe(false);
   award(prices.dragon);
   expect(buy("star")).toBeFalsy();
@@ -150,7 +150,7 @@ it("awards each minute and hundred kills", () => {
   for (let j = 0; j < 100; j++) hit(spawn(0, 200, 0), 500);
   S.tick = 3599;
   step();
-  expect(progress.coins).toBe(25);
+  expect(progress.coins).toBe(125);
   expect(progress.kills).toBe(100);
 });
 it.each([150, 240, 360])("introduces the next enemy at %i s", (seconds) => {
@@ -607,3 +607,50 @@ it.each([
     expect(S.p.interval).toBeCloseTo(1 / max);
   },
 );
+
+it.each(Object.keys(prices))(
+  "charges the exact configured price once for %s",
+  (k) => {
+    const cost = prices[k];
+    progress.coins = cost - 1;
+    expect(buy(k)).toBeFalsy();
+    expect(progress.coins).toBe(cost - 1);
+    progress.coins = cost * 2;
+    expect(buy(k)).toBe(true);
+    expect(buy(k)).toBeFalsy();
+    expect(progress.coins).toBe(cost);
+    expect(readProgress()[legends[k] ? "abilities" : "evolutions"]).toContain(
+      k,
+    );
+  },
+);
+it("gates both premium powers in upgrade and boss pools and preserves recorded purchases", () => {
+  expect(Object.keys(prices)).toHaveLength(17);
+  expect(Math.max(...Object.values(prices))).toBe(7500);
+  for (const k of ["hole", "thunder"]) expect(prices[k]).toBe(7500);
+  for (const bonus of [false, true]) {
+    S.bonusPick = bonus;
+    for (let i = 0; i < 100; i++)
+      expect(rollCards().some((k) => !!legends[k])).toBe(false);
+  }
+  for (const k of ["hole", "thunder"]) {
+    progress.coins = 7500;
+    expect(buy(k)).toBe(true);
+    expect(rollCards()).toContain(k);
+  }
+  for (const version of [1, 2, 3]) {
+    localStorage.setItem(saveKey, JSON.stringify({ ...progress, version }));
+    const migrated = readProgress();
+    expect(migrated.abilities).toEqual(["hole", "thunder"]);
+    localStorage.setItem(saveKey, JSON.stringify(migrated));
+    expect(readProgress()).toEqual(migrated);
+  }
+});
+
+it("ends starter rewards after the thousandth lifetime kill", () => {
+  progress.kills = 999;
+  award(0, true);
+  expect(readProgress().coins).toBe(50);
+  for (let i = 0; i < 50; i++) award(0, true);
+  expect(progress.coins).toBe(50);
+});

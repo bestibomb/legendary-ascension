@@ -1,10 +1,15 @@
+import { run, skipFraction, type Action } from "../ascension/run";
+import { rollCards, validLock, upgradePool } from "../ascension/pool";
+export { rollCards } from "../ascension/pool";
+import { recordEvolution } from "../save/profile";
+import { instant } from "../abilities/catalog";
+import { renderTactics } from "../ascension/tactics";
 import { reward } from "../equipment/rewards";
-import { has, rarityWeight } from "../equipment/modifiers";
+import { has } from "../equipment/modifiers";
 import { trigger } from "../equipment/runtime";
 import { maximum } from "../heroes/registry";
 import {
   upgrades,
-  bonuses,
   legends,
   eligible,
   rank,
@@ -13,66 +18,97 @@ import {
   forms,
   nameOf,
 } from "./../abilities/catalog";
-import { owned } from "./../save/profile";
+
 import { S } from "./../game/state";
-import { weights, platinum } from "./../game/config";
+import { platinum } from "./../game/config";
 import { need, healAmount } from "./../abilities/balance";
 import { $, icon } from "./../ui/dom";
-import { card, kit, track } from "./../ui/cards";
+import { kit, track } from "./../ui/cards";
 import { state, gameOver, selecting } from "./../game/lifecycle";
 import { tune, tone } from "./../audio/synth";
 import { hud, announce } from "./../ui/hud";
 import { restore } from "./health";
 import { ring, burst } from "./../render/effects";
 import { area } from "./combat";
-export function rollCards() {
-  let pool = Object.keys(upgrades).filter(
-    (k) =>
-      !bonuses[k] &&
-      (!legends[k] || owned(k)) &&
-      (S.p.mods[k] < 10 || eligible(k)) &&
-      (k !== "heal" || S.p.hp < S.p.max),
-  );
-  const picks: string[] = [],
-    pick = (list: string[]) => list[Math.floor(Math.random() * list.length)];
-  while (picks.length < 3) {
-    let asc = pool
-      .filter(eligible)
-      .sort((a, b) => S.p.waiting[a] - S.p.waiting[b]);
-    let k: string;
-    if (
-      asc.length &&
-      !picks.length &&
-      (S.bonusPick ||
-        S.p.level - S.p.waiting[asc[0]] >= 3 ||
-        Math.random() < 0.48)
-    )
-      k = asc[0];
-    else if (pool.length) {
-      let groups = weights.map((_, i) =>
-        pool.filter((k) => (eligible(k) ? 3 : rank(k)) === i),
-      );
-      let w = weights.map((v, i) =>
-        groups[i].length ? v * rarityWeight(i) : 0,
-      );
-      let roll = Math.random() * w.reduce((a, b) => a + b, 0);
-      let group = groups[w.findIndex((v) => (roll -= v) < 0)];
-      if (S.bonusPick && groups[3].length) group = groups[3];
-      else if (
-        !picks.length &&
-        groups[3].some((k) => S.p.mods[k]) &&
-        Math.random() < 0.38
-      )
-        group = groups[3];
-      let unlocked = group.filter((k) => S.p.mods[k]);
-      k = pick(unlocked.length && Math.random() < 0.67 ? unlocked : group);
-    } else k = pick(Object.keys(bonuses).filter((x) => !picks.includes(x)));
-    picks.push(k);
-    pool = pool.filter((x) => x !== k);
-  }
-  return picks;
+
+function draw(message = "") {
+  renderTactics(action, targetCard, message);
 }
-let lastChoice = -Infinity;
+function acceptInput() {
+  const now = performance.now();
+  if (!selecting() || now - run.lastInput < 300) return false;
+  run.lastInput = now;
+  return true;
+}
+export function cancelTarget() {
+  run.target = "";
+  run.warning = "";
+  draw();
+}
+export function action(a: Action) {
+  if (!acceptInput()) return;
+  if (run.target) {
+    cancelTarget();
+    return;
+  }
+  if (!run.uses[a]) return;
+  if (a === "lock" || a === "banish") {
+    if (a === "lock" && run.locked) return;
+    run.target = a;
+    draw();
+    return;
+  }
+  if (a === "skip") {
+    run.uses.skip--;
+    restore(S.p.max * skipFraction);
+    advance();
+    return;
+  }
+  const lock = validLock();
+  const picks = rollCards(lock ? [lock] : []);
+  if (picks.every((k) => S.choices.includes(k))) {
+    draw("Same cards drawn · charge kept");
+    return;
+  }
+  S.choices = picks;
+  run.uses.reroll--;
+  draw();
+}
+export function targetCard(i: number) {
+  const k = S.choices[i];
+  if (!k || !acceptInput()) return;
+  const a = run.target;
+  if (!a) {
+    choose(i);
+    return;
+  }
+  if (
+    !run.uses[a] ||
+    instant(k) ||
+    k === run.locked ||
+    !upgradePool().includes(k)
+  )
+    return;
+  if (a === "lock") {
+    if (run.locked) return;
+    run.locked = k;
+  } else {
+    if (S.p.mods[k] && run.warning !== k) {
+      run.warning = k;
+      draw(
+        "Banish " +
+          nameOf(k) +
+          "? Current levels stay. No more upgrades or evolution. Select again to confirm.",
+      );
+      return;
+    }
+    run.banished.add(k);
+    const others = S.choices.filter((x) => x !== k);
+    S.choices[i] = rollCards(others).at(-1)!;
+  }
+  run.uses[a]--;
+  cancelTarget();
+}
 export function levelUp() {
   S.bonusPick = S.rewards > 0;
   if (S.bonusPick) S.rewards--;
@@ -82,21 +118,15 @@ export function levelUp() {
     if (S.p.level === 5) reward("level");
     if (has("seed")) trigger("seed");
   }
-  S.choices = rollCards();
+  run.target = run.warning = "";
+  const carry = validLock();
+  S.choices = rollCards(carry ? [carry] : []);
+  if (carry) run.locked = "";
   $("label").textContent = S.bonusPick
     ? "Legendary reward"
     : "Level " + S.p.level + " reached";
   $("heading").textContent = S.bonusPick ? "BOSS CACHE" : "CHOOSE UPGRADE";
-  $("cards").innerHTML = S.choices.map(card).join("");
-  [...$("cards").children].forEach(
-    (b, i) =>
-      ((b as HTMLButtonElement).onclick = () => {
-        const now = performance.now();
-        if (now - lastChoice < 320) return;
-        lastChoice = now;
-        choose(i);
-      }),
-  );
+  draw();
   state(S.bonusPick ? "reward" : "upgrade");
   tune([523, 659, 784, 1047], 0.08);
 }
@@ -173,13 +203,19 @@ export function empower(k: string) {
 export function choose(i: number) {
   if (!selecting()) return;
   let k = S.choices[i];
+  if (!k || run.target) return;
+  if (k === run.locked) run.locked = "";
+  const wasEvolved = evolved(k);
   if (k === "heal") restore(healAmount());
   else if (k === "shield") S.p.inv = Math.max(S.p.inv, 5);
   else if (k === "boost") S.boostUntil = Math.max(S.boostUntil, S.time) + 20;
   else if (k === "sweep") {
     area(S.p, 3000, 500, "#ffee80");
     S.gems.forEach((g) => (g.active = true));
-  } else empower(k);
+  } else {
+    empower(k);
+    if (!wasEvolved && evolved(k)) recordEvolution();
+  }
   $("kit").innerHTML = kit(k);
   tone(740, 1320, 0.16);
   advance();
