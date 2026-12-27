@@ -1,3 +1,4 @@
+import { illustration } from "../abilities/art";
 export function $<K extends string>(id: K) {
   return document.getElementById(id)! as ElementFor<K>;
 }
@@ -14,16 +15,10 @@ export const paths: Record<string, string> = {
     "M1 3h2V2h3v1h1v1h2V3h1V2h3v1h2v5h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1Z",
   skull:
     "M4 1h8v1h2v2h1v7h-3v3h-2v-2H9v2H7v-2H6v2H4v-3H1V4h1V2h2zM3 6v3h4V7zm10 0-4 1v2h4Z",
-  blade: "M8 1l7 1-4 3-1 2-2-2-5 5-2-2zm0 14-7-1 4-3 1-2 2 2 5-5 2 2Z",
-  bolt: "M7 0h7L9 6h5L3 16l3-7H1Z",
-  rate: "M0 3h3l5 5-5 5H0l5-5zm7 0h3l5 5-5 5H7l5-5Z",
-  speed: "M0 7h4V5h2V2h6v5l-2 3H8v2H6v2H0v-2h3v-2h2V9H0zm10 5 5-5v4l-3 3H8Z",
-  nova: "M8 0l2 5 5-4-3 6 4 1-5 2 4 5-6-3-1 4-2-5-5 4 3-6-4-1 5-2-4-5 6 3Z",
-  heal: "M5 1h6v4h4v6h-4v4H5v-4H1V5h4Z",
-  power: "M1 13l3-3-2-2 2-2 2 2 7-7h2v3L8 10l2 2-2 2-2-2-3 3Z",
-  magnet: "M1 1h5v9h4V1h5v10l-4 4H5l-4-4ZM2 4h3V3H2zm9 0h3V3h-3Z",
 };
-export function icon(k: string) {
+export function icon(k: string, up = false) {
+  const art = illustration(k, up);
+  if (art) return art;
   return (
     '<svg class="icon" aria-hidden="true" viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" d="' +
     paths[k] +

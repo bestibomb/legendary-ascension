@@ -109,7 +109,7 @@ export function initVault() {
  ${known ? "<p>" + benefit + "</p>" : ""}
  ${known && drawback ? '<p class="risk"><b>Drawback</b> ' + drawback + "</p>" : ""}
  <div class="commands">${known ? (worn >= 0 ? '<button data-put="-1">Unequip</button>' : actions) : ""}</div>
- ${known && other && other !== current ? `<div class="comparison"><small>Compare · ${slots[compare]}</small><h3>${byId[other].name}</h3><p>${byId[other].effect}</p></div>` : ""}
+ ${known && other && other !== current ? `<div class="comparison">${glyph(other)}<small>Compare · ${slots[compare]}</small><h3>${byId[other].name}</h3><p>${byId[other].effect}</p></div>` : ""}
  <div class="source"><small>Acquisition</small><p>${hint(id)}</p></div>`;
     detail.parentElement!.scrollTop = 0;
   }

@@ -209,7 +209,9 @@ export function readEntry(k: string) {
           .join("") +
         "</tr>",
     ).join("") +
-    "</tbody></table><section><small>" +
+    "</tbody></table><section>" +
+    icon(k, true) +
+    "<small>" +
     (r === 3
       ? "EVOLUZIONE AUTOMATICA · LIV. 10"
       : "CARTA ASCENSION · DOPO IL LIV. 10") +
@@ -248,15 +250,18 @@ export function openMenu(shop: boolean) {
         palette[rankBase(k)] +
         '">' +
         icon(k) +
-        upgrades[k][0] +
+        (rankBase(k) === 3
+          ? `<span class="chrome">${upgrades[k][0]}</span>`
+          : upgrades[k][0]) +
         "</button>";
     }
     $("library").innerHTML = html;
-    $("library")
-      .querySelectorAll("button")
-      .forEach((b) => b.classList.toggle("chrome", rankBase(b.value) === 3));
     readEntry("rate");
   }
   $("overlay").showModal();
+  if (shop)
+    $("shelf")
+      .querySelector("[aria-pressed=true]")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   $("library").scrollTop = 0;
 }

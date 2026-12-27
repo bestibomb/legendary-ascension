@@ -414,14 +414,12 @@ body button:enabled:active,
 }
 
 /* Controls share the frame. Rarity, weapon and biome accents belong to content. */
-#tabs .pill[data-tab],
 #graphics :is(button, select),
 #devPanel :is(button, select),
 #vault :is(select, .slots button:not([aria-pressed="true"])),
 #atlas nav button:not([aria-pressed="true"]),
 #atlas footer button:not([aria-pressed="true"]),
 body dialog header button,
-#overlay #shelf .heroCard,
 #library,
 #atlas nav,
 #vault article,
@@ -431,7 +429,6 @@ body dialog header button,
   color: var(--platinum);
   border-color: #495360;
 }
-#tabs .pill[data-tab].selected,
 #devPanel button.primary,
 #modal button.action {
   background: var(--shine);
@@ -440,19 +437,7 @@ body dialog header button,
   border-radius: var(--radius);
   box-shadow: var(--lift);
 }
-#tabs .pill[data-tab].selected {
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-#overlay #shelf .heroCard.active {
-  border-color: var(--accent);
-}
-#graphics :is(small, output),
-#graphics #live,
-#devPanel summary,
-#overlay #tabs span,
-.panel #label:not(.chrome) {
+#graphics :is(small, output), #graphics #live, #devPanel summary, .panel #label:not(.chrome) {
   color: var(--silver);
 }
 #graphics input,
@@ -515,7 +500,6 @@ body dialog header h2 {
   animation: none;
 }
 #atlas nav button:hover,
-#tabs button[data-tab]:hover,
 #graphics select:hover {
   border-color: var(--platinum);
 }
@@ -603,6 +587,10 @@ body[data-mode="home"] #tools {
 #vault select option,
 #devPanel select option {
   background: var(--charcoal);
+}
+#book {
+  /* Maintain text contrast across the entire selected row. */
+  --metal: var(--shine);
 }
 #library {
   scroll-padding-inline: 6px;
@@ -724,7 +712,6 @@ body[data-mode="home"] #tools {
 #tactics button,
 #mastery button:not(.modTile),
 #mastery select,
-#overlay #tabs .pill:not(.selected),
 #graphics select,
 #atlas footer button:not([aria-pressed="true"]) {
   background: var(--key);
@@ -733,7 +720,6 @@ body[data-mode="home"] #tools {
   box-shadow: var(--lift);
   color: var(--platinum);
 }
-#overlay #tabs .pill,
 #library button,
 #atlas nav button,
 #graphics label,
@@ -744,19 +730,12 @@ body[data-mode="home"] #tools {
   font-family: system-ui;
   letter-spacing: 0.01em;
 }
-#shelf .legend:not(.purchased):before,
-#shelf .legend:not(.purchased) .track i,
-#shelf .legend:not(.purchased) .chrome {
-  animation: none;
-}
-#shelf .card .shortfall,
 .sheet td,
 #mastery footer,
 #modal .summary strong,
 #tactics b {
   font-variant-numeric: tabular-nums;
 }
-#overlay .heroCard .heroRole,
 #atlas article p,
 #mastery article small,
 .sheet p,

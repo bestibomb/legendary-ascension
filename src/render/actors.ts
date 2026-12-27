@@ -157,8 +157,17 @@ export function projectileArt(s: Shot) {
       9,
     );
   if (s.seen?.size) sparkle(s.x, s.y, 12, c);
-  glow(s.x, s.y, 16 + w, c + "bc");
-  circle(s.x, s.y, w, "#ffffff");
+  if (s.bolt) {
+    // Taper the nose along the velocity vector even with trails disabled.
+    const scale = w / (Math.hypot(s.vx, s.vy) || 1);
+    const dx = s.vx * scale,
+      dy = s.vy * scale;
+    line(s.x - dx * 2, s.y - dy * 2, s.x, s.y, c, w * 2);
+    line(s.x - dx, s.y - dy, s.x + dx, s.y + dy, "#fffbe9", w);
+  } else {
+    glow(s.x, s.y, 12 + w, c + "86");
+    circle(s.x, s.y, w, "#ffffff");
+  }
   if (s.home) sparkle(s.x, s.y, 9, "#ffe7ff");
 }
 let actor: Player,

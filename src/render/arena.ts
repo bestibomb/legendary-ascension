@@ -479,8 +479,8 @@ export function arena() {
   S.ctx.fillRect(0, 0, S.W, S.H);
   S.ctx.save();
   S.ctx.translate(
-    S.W / 2 + fx.shake * S.shake * Math.sin(S.time * 127),
-    S.H / 2 + fx.shake * S.shake * Math.cos(S.time * 91),
+    S.W / 2 + Math.min(5, fx.shake * S.shake * 0.68) * Math.sin(S.time * 127),
+    S.H / 2 + Math.min(5, fx.shake * S.shake * 0.68) * Math.cos(S.time * 91),
   );
   S.ctx.scale(S.scale, S.scale);
   S.ctx.translate(-S.cam.x, -S.cam.y);
@@ -511,6 +511,14 @@ export function arena() {
   }
   drawMagic(false);
   residue();
+  for (const f of S.rings) if (f.death == null) shock(f);
+  if (fx.particles && (S.demo || !S.nativeParticles))
+    for (let i = 0; i < S.fx.length; i += particleStride()) {
+      const f = S.fx[i];
+      S.ctx.globalAlpha = Math.min(fx.dim ? 0.26 : 0.65, f.life * 5);
+      box(S.ctx, f.col, f.x, f.y, f.size, f.size);
+    }
+  S.ctx.globalAlpha = 1;
 
   for (let g of S.gems)
     if (visible(g)) {
@@ -597,7 +605,7 @@ export function arena() {
       S.ctx.scale(z, z);
       stamp(S.ctx, i);
       if (e.flash > 0 && !fx.dim) {
-        S.ctx.globalAlpha = (0.72 * e.flash) / 0.065;
+        S.ctx.globalAlpha = (0.49 * e.flash) / 0.065;
         stamp(S.ctx, i, true);
       }
       S.ctx.restore();
@@ -619,7 +627,6 @@ export function arena() {
       S.ctx.restore();
     }
 
-  for (const f of S.rings) if (f.death == null) shock(f);
   for (const s of S.shots) if (visible(s, 80)) projectileArt(s);
   network();
   drawMagic(true);
@@ -651,8 +658,22 @@ export function arena() {
     S.ctx.translate(b.r, 0);
     S.ctx.scale(size(1), size(1));
     S.ctx.translate(-78, 0);
-    glow(78, 0, 31, "#03ffed88");
-    pixelPoly(S.ctx, "#56fff2", 74, -15, 85, -7, 84, 6, 69, 21, 76, 6);
+    if (i >= 10) S.ctx.scale(1, -1);
+    pixelPoly(S.ctx, "#111823", 72, -19, 88, -8, 86, 8, 66, 23, 73, 4);
+    pixelPoly(
+      S.ctx,
+      i >= 10 ? "#bfadff" : "#56fff2",
+      74,
+      -15,
+      85,
+      -7,
+      84,
+      6,
+      69,
+      21,
+      76,
+      6,
+    );
     pixelPoly(S.ctx, "#fff", 81, -9, 84, 5, 71, 18, 79, 5);
     S.ctx.restore();
   }
@@ -672,23 +693,17 @@ export function arena() {
       circle(o.x, o.y, o.r + 1, o.col);
       circle(o.x, o.y, o.r * 0.58, o.owner.id === 7 ? "#ffffff" : "#fff1c8");
     }
-  if (fx.particles && (S.demo || !S.nativeParticles))
-    for (let i = 0; i < S.fx.length; i += particleStride()) {
-      const f = S.fx[i];
-      S.ctx.globalAlpha = Math.min(1, f.life * 6);
-      box(S.ctx, f.col, f.x, f.y, f.size, f.size);
-    }
-  S.ctx.globalAlpha = 1;
   if (fx.boxes) hitboxes();
   S.ctx.font = "bold 16px Consolas, monospace";
   S.ctx.textAlign = "center";
   S.ctx.lineWidth = 3;
   for (
-    let i = Math.max(0, S.numbers.length - (S.low ? 12 : crowd() ? 18 : 48));
+    let i = Math.max(0, S.numbers.length - (S.low ? 10 : crowd() ? 14 : 32));
     i < S.numbers.length;
     i++
   ) {
     const f = S.numbers[i];
+    if (Math.abs(f.x - x) < 25 && Math.abs(f.y - y) < 28) continue;
     S.ctx.globalAlpha = Math.min(1, f.life * 4);
     S.ctx.strokeStyle = "#0c0827";
     S.ctx.strokeText(String(f.n), f.x, f.y);
@@ -698,7 +713,7 @@ export function arena() {
   S.ctx.restore();
   if (!fx.dim && S.p.inv > 0.5 && S.p.inv < 1) {
     S.ctx.strokeStyle = "rgba(255,32,90," + (S.p.inv - 0.5) * 2 + ")";
-    S.ctx.lineWidth = 16;
+    S.ctx.lineWidth = 8;
     S.ctx.strokeRect(0, 0, S.W, S.H);
   }
 }

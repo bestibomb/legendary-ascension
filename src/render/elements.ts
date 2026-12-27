@@ -183,15 +183,57 @@ export function meteor(f: Field, left: number) {
       g.fillStyle = i % 2 ? "#ffbe423d" : "#ff562f73";
       g.fill();
     }
-  glow(0, 0, size * 3, "#ff5b1acf");
-  circle(0, 0, size, "#ff8633");
-  circle(-size * 0.13, 0, size * 0.74, "#fff7bd");
-  g.rotate(t * 6);
-  for (let j = 0; j < 5; j++) {
-    g.rotate(tau / 5);
-    g.fillStyle = "#a83726";
-    g.fillRect(size * 0.56, -size * 0.3, size * 0.52, size * 0.35);
-  }
+  g.scale(size, size);
+  g.rotate(t * 3);
+  pixelPoly(
+    g,
+    "#fdb855",
+    -1,
+    -0.35,
+    -0.3,
+    -1,
+    0.74,
+    -0.7,
+    1,
+    0.24,
+    0.31,
+    1,
+    -0.77,
+    0.67,
+  );
+  pixelPoly(
+    g,
+    "#6e2928",
+    -0.85,
+    -0.28,
+    -0.24,
+    -0.88,
+    0.65,
+    -0.57,
+    0.82,
+    0.22,
+    0.28,
+    0.84,
+    -0.63,
+    0.52,
+  );
+  pixelPoly(
+    g,
+    "#ff6c30",
+    -0.67,
+    0.51,
+    -0.08,
+    -0.13,
+    -0.31,
+    -0.93,
+    0.19,
+    -0.1,
+    0.81,
+    0.19,
+    0.28,
+    0.12,
+  );
+  pixelPoly(g, "#ffe5ab", -0.32, -0.98, 0.12, -0.16, -0.03, 0.03);
   g.restore();
 }
 export function singularity(f: Field) {
@@ -204,11 +246,12 @@ export function singularity(f: Field) {
   g.save();
   g.translate(x, y);
   glow(0, 0, core * 2.8, "#a12affb0");
-  for (let i = 0; i < density(32 + 4 * f.n); i++) {
+  for (let i = 0; i < density(18 + 3 * f.n); i++) {
     const u = (i * 0.38197 + t * (0.42 + 0.06 * (i % 4))) % 1,
       b = i * 2.4 + u * u * 5,
       d = core + (r - core) * (1 - u * u);
-    g.globalAlpha = z * (crowd() ? 0.54 : 1) * Math.sin(u * Math.PI);
+    g.globalAlpha =
+      z * flash() * (crowd() ? 0.4 : 0.85) * Math.sin(u * Math.PI);
     g.beginPath();
     g.arc(0, 0, d, b, b + 0.035 + 0.23 * u * u);
     g.strokeStyle = i % 3 ? "#c491ff" : "#fff2ff";
@@ -318,7 +361,7 @@ export function element(f: Field) {
       const recoil = ease((f.next - (0.59 - f.n * 0.041)) / 0.11);
       g.globalAlpha *= z * (0.84 + 0.15 * Math.sin(6 * t + a));
       g.rotate(0.15 * Math.sin(q) + 0.23 * recoil);
-      glow(0, 0, 33 + 12 * recoil, "#ba58fff4");
+      if (recoil) glow(0, 0, 28, "#ba58ff88");
       arc({ x: 0, y: 0 }, 20, t * 4 + a, t * 4 + a + 4, c, 2);
       if (fx.particles && z < 1)
         for (let i = 0; i < 6; i++) {
@@ -344,14 +387,19 @@ export function element(f: Field) {
     g.translate(x, y);
     g.rotate(a);
     g.scale(z + 0.04, z + 0.04);
-    pixelPoly(g, c, -10, -7, 32, 0, -10, 7);
+    pixelPoly(g, "#234778", -15, 0, -6, -10, 32, 0, -6, 10);
+    pixelPoly(g, c, -14, 0, -5, -8, 32, 0, -5, 7);
+    if (evolved("frost"))
+      pixelPoly(g, "#b8eaff", -9, -4, 8, -14, 2, -3, 8, 14, -9, 4);
     pixelPoly(g, "#fff", -9, 0, 32, 0, -9, 5);
   }
   if (k === "chrono") {
     g.globalAlpha *= 0.35 + 0.65 * z;
     circle(x, y, r, "#60fff614");
     circle(x, y, r, c, 2);
-    const turns = evolved("chrono") ? age * 0.09 : age * 0.7;
+    const turns = evolved("chrono")
+      ? (Math.floor(age * 2) * tau) / 60
+      : age * 0.7;
     for (let i = 0; i < 60; i++) {
       if (i % 5 && (!detail || f.n < 3)) continue;
       const b = (i * tau) / 60 + turns * 0.12,
@@ -371,8 +419,21 @@ export function element(f: Field) {
     circle(x, y, r, c + "10");
     circle(x, y, r, c + "9a", 2);
     if (!zone) {
-      circle(x, y, (r * life) / f.d, c, 2);
-      glow(x, y, (1 - life / f.d) * r * 0.64, c + "7a");
+      const u = life / f.d;
+      if (k === "atom") {
+        for (let i = 0; i < 3; i++) {
+          const a = (i * tau) / 3 + u;
+          arc(
+            f,
+            r * (0.28 + 0.58 * u),
+            a,
+            a + tau / 6,
+            c,
+            Math.max(1, r * 0.12 * u),
+          );
+        }
+      } else circle(x, y, r * u, c, 2);
+      glow(x, y, (1 - life / f.d) * r * 0.48, c + "48");
       if (k === "meteor") meteor(f, life);
     } else {
       for (let j = 0; j < density(11); j++) {
