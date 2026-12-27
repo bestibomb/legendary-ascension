@@ -9,10 +9,9 @@ import { risk, healing, moveFactor, attackFactor } from "./modifiers";
 import { hurt } from "../systems/health";
 import { pickup } from "../audio/synth";
 import { $ } from "../ui/dom";
-const glyph = (id: Id, known = true) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${known ? byId[id].path : "M12 2l9 10-9 10-9-10ZM10 10q2-4 4 0l-2 3m0 3h.1"}"/></svg>`;
+import { glyph } from "./art";
 const skin = (id: Id) =>
-  `class="sigil ${byId[id].type === 1 ? "corrupt" : ""} ${byId[id].tier === 3 ? "silver" : ""}" style="--ink:${colors[byId[id].tier]}"`;
+  `class="sigil tier${byId[id].tier} ${byId[id].type === 1 ? "corrupt" : ""}" style="--ink:${colors[byId[id].tier]}"`;
 const slots = ["Relic I", "Relic II", "Artifact"];
 const opts = (a: string[]) =>
   a.map((x, j) => `<option value="${j - 1}">${x}</option>`).join("");
@@ -20,70 +19,115 @@ export function initVault() {
   const d = document.createElement("dialog");
   d.id = "vault";
   d.setAttribute("aria-label", "Relics & Artifacts");
-  d.innerHTML = `<header><div><small>V5.0.1 / COLLECTION</small><h2>Relics & Artifacts</h2></div><b></b><button aria-label="Close">✕</button></header>
-<section><div class="rack"><nav><select aria-label="Hero loadout"></select><select aria-label="Category">${opts(["All types", ...categories])}</select><select aria-label="Rarity">${opts(["All rarities", ...tiers])}</select></nav><div class="slots"></div><div class="inventory"></div></div><article></article></section>`;
+  d.innerHTML = `<header><h2>Relics &amp; Artifacts</h2><b></b><button aria-label="Close">✕</button></header>
+ <section>
+ <aside><label for="gearHero">Loadout</label><select id="gearHero" aria-label="Hero loadout"></select><div class="slots"></div><footer></footer></aside>
+ <div class="rack"><nav><select aria-label="Category">${opts(["All types", ...categories])}</select><select aria-label="Rarity">${opts(["All rarities", ...tiers])}</select><select aria-label="Sort"><option>Owned first</option><option>Rarity</option><option>Name</option></select></nav><div class="inventory"></div></div>
+ <article aria-label="Inspect item" tabindex="0"><div class="inspection" aria-live="polite"></div><footer></footer></article>
+ </section>`;
   document.body.append(d);
-  const [hero, type, rarity] = d.querySelectorAll("select"),
-    grid = d.querySelector<HTMLElement>(".inventory")!,
+  const [hero, type, rarity, sort] = d.querySelectorAll("select");
+  const grid = d.querySelector<HTMLElement>(".inventory")!,
     slot = d.querySelector(".slots")!,
-    detail = d.querySelector("article")!;
+    detail = d.querySelector<HTMLElement>(".inspection")!;
+  const h = () => hero.value as HeroId;
+  const loadout = () => vault().sets[h()];
+  const found = (id: Id) => vault().found.includes(id);
   let current: Id = "seed",
     compare = 0;
-  function render() {
-    const v = vault(),
-      h = hero.value as HeroId,
-      set = v.sets[h],
-      found = (id: Id) => v.found.includes(id);
-    const list = items
-      .filter(
-        (i) =>
-          (+type.value < 0 || i.type === +type.value) &&
-          (+rarity.value < 0 || i.tier === +rarity.value),
-      )
-      .sort((a, b) => Number(found(b.id)) - Number(found(a.id)));
-    d.querySelector("header b")!.textContent =
-      (S.dev ? "DEV · " : "") + v.found.length + " / 30";
+  function renderList(reset = false) {
+    const list = items.filter(
+      (i) =>
+        (+type.value < 0 || i.type === +type.value) &&
+        (+rarity.value < 0 || i.tier === +rarity.value),
+    );
+    list.sort((a, b) =>
+      sort.selectedIndex === 1
+        ? b.tier - a.tier
+        : sort.selectedIndex === 2 && found(a.id) && found(b.id)
+          ? a.name.localeCompare(b.name)
+          : Number(found(b.id)) - Number(found(a.id)),
+    );
+    grid.innerHTML =
+      list
+        .map((i) => {
+          const known = found(i.id);
+          const title = [
+            known ? i.name : "Undiscovered",
+            tiers[i.tier],
+            categories[i.type],
+          ].join(" · ");
+          return `<button ${skin(i.id)} data-id="${i.id}" title="${title}" aria-label="${title}" data-known="${known}">${glyph(i.id, known)}<span>${known ? i.name : categories[i.type]}</span>${i.type === 1 ? '<i aria-hidden="true">!</i>' : ""}<b hidden>✓</b></button>`;
+        })
+        .join("") || "<p>No matching equipment</p>";
+    if (reset) grid.scrollTop = 0;
+    if (list.length) inspect(reset ? list[0].id : current);
+    else {
+      renderSlots();
+      detail.innerHTML = "<p>Change the filters to see more items.</p>";
+    }
+  }
+  function renderSlots() {
+    const set = loadout();
     slot.innerHTML = set
       .map(
         (id, j) =>
-          `<button data-slot="${j}" aria-pressed="${compare === j}">${id ? glyph(id) : "＋"}<span>${slots[j]}<br>${id ? byId[id].name : "Empty"}</span></button>`,
+          `<button title="${slots[j]} · ${id ? byId[id].name : "Empty"}" data-slot="${j}" aria-pressed="${compare === j}" style="--ink:${id ? colors[byId[id].tier] : "var(--gunmetal)"}">${id ? glyph(id) : "<em>+</em>"}<span><small>${slots[j]}</small>${id ? byId[id].name : "Empty"}</span></button>`,
       )
       .join("");
-    grid.innerHTML =
-      list
-        .map(
-          (i) =>
-            `<button ${skin(i.id)} data-id="${i.id}" aria-pressed="${i.id === current}" aria-label="${found(i.id) ? i.name : hint(i.id)}">${glyph(i.id, found(i.id))}<span>${found(i.id) ? i.name : categories[i.type]}</span>${set.includes(i.id) ? "<b>✓</b>" : ""}</button>`,
-        )
-        .join("") || "<p>No matches</p>";
-    if (!list.length) {
-      detail.textContent = "No matching equipment";
-      return;
+    for (const b of grid.querySelectorAll<HTMLButtonElement>("button")) {
+      const id = b.dataset.id as Id;
+      const pressed = String(id === current);
+      if (b.getAttribute("aria-pressed") !== pressed)
+        b.setAttribute("aria-pressed", pressed);
+      const check = b.querySelector("b")!;
+      if (check.hidden === set.includes(id)) check.hidden = !set.includes(id);
     }
-    const i = byId[current],
-      known = found(current),
-      worn = set.indexOf(current),
-      other = set[compare];
-    detail.scrollTop = 0;
-    detail.innerHTML = `<div ${skin(current)}>${glyph(current, known)}</div><small style="color:${colors[i.tier]}">${tiers[i.tier]} / ${categories[i.type]}</small><h2>${known ? i.name : "Undiscovered"}</h2>
-${known ? "<p>" + i.effect + "</p>" : ""}<p class="hint">${hint(current)}</p>
-${other && current !== other ? "<small>Compare · " + slots[compare] + "</small><p><strong>" + byId[other].name + "</strong> · " + byId[other].effect + "</p>" : ""}
-${known ? (worn >= 0 ? '<button data-put="-1">Unequip</button>' : slots.map((s, j) => (fits(current, j) ? `<button data-put="${j}">${set[j] ? "Replace" : "Equip"} · ${s}</button>` : "")).join("")) : ""}
-<footer>${heroes[h].name} · ${S.dev ? "Temporary DEV set" : "Auto-saved for next run"}<br>${v.drops} finds · ${v.duplicates} converted · ${v.activations} activations · ${v.damage} direct damage</footer>`;
   }
   function inspect(id: Id) {
     current = id;
-    if (!fits(id, compare)) compare = byId[id].type === 2 ? 2 : 0;
-    render();
+    const set = loadout(),
+      worn = set.indexOf(id),
+      i = byId[id],
+      known = found(id);
+    if (worn >= 0) compare = worn;
+    else if (!fits(id, compare)) compare = i.type === 2 ? 2 : 0;
+    const other = set[compare];
+    renderSlots();
+    const cut = i.type === 1 ? i.effect.lastIndexOf(". ") : -1;
+    const benefit = cut < 0 ? i.effect : i.effect.slice(0, cut + 1);
+    const drawback = cut < 0 ? "" : i.effect.slice(cut + 2);
+    const actions = slots
+      .map((label, j) =>
+        fits(id, j)
+          ? `<button data-put="${j}">${set[j] ? "Replace" : "Equip"} · ${label}</button>`
+          : "",
+      )
+      .join("");
+    detail.innerHTML = `<div class="exhibit"><div ${skin(id)}>${glyph(id, known)}</div>
+ <div><small style="color:${colors[i.tier]}">${tiers[i.tier]} · ${categories[i.type]}</small><h2>${known ? i.name : "Undiscovered"}</h2><small>${worn >= 0 ? "Equipped · " + slots[worn] : known ? "Owned" : "Locked"}</small></div></div>
+ ${known ? "<p>" + benefit + "</p>" : ""}
+ ${known && drawback ? '<p class="risk"><b>Drawback</b> ' + drawback + "</p>" : ""}
+ <div class="commands">${known ? (worn >= 0 ? '<button data-put="-1">Unequip</button>' : actions) : ""}</div>
+ ${known && other && other !== current ? `<div class="comparison"><small>Compare · ${slots[compare]}</small><h3>${byId[other].name}</h3><p>${byId[other].effect}</p></div>` : ""}
+ <div class="source"><small>Acquisition</small><p>${hint(id)}</p></div>`;
+    detail.parentElement!.scrollTop = 0;
   }
   function open() {
+    const v = vault();
     hero.innerHTML = roster
       .filter((id) => account().heroes.includes(id))
       .map((id) => `<option value="${id}">${heroes[id].name}</option>`)
       .join("");
     hero.value = selectedHero();
     type.value = rarity.value = "-1";
-    inspect(vault().found.at(-1) ?? "seed");
+    sort.selectedIndex = 0;
+    current = v.found.at(-1) ?? "seed";
+    d.querySelector("header b")!.textContent =
+      (S.dev ? "DEV · " : "") + v.found.length + " / " + items.length;
+    for (const footer of d.querySelectorAll("footer"))
+      footer.innerHTML = `<p>${S.dev ? "Temporary DEV set" : "Auto-saved for next run"}</p>${v.drops} finds · ${v.duplicates} converted<br>${v.activations} activations<br>${v.damage} direct damage`;
+    renderList();
     d.showModal();
     grid.scrollTop = 0;
     grid
@@ -92,47 +136,59 @@ ${known ? (worn >= 0 ? '<button data-put="-1">Unequip</button>' : slots.map((s, 
   }
   $("relics").onclick = open;
   d.querySelector("header button")!.addEventListener("click", () => d.close());
-  hero.onchange = render;
-  type.onchange = rarity.onchange = () => {
-    render();
-    const first = grid.querySelector("button");
-    if (first) inspect(first.dataset.id as Id);
-    grid.scrollTop = 0;
-  };
+  hero.onchange = () => inspect(current);
+  type.onchange = rarity.onchange = sort.onchange = () => renderList(true);
   d.onclick = (e) => {
     const b = (e.target as HTMLElement).closest("button");
     if (!b) return;
-    const { id, slot, put } = b.dataset,
-      h = hero.value as HeroId,
-      v = vault(),
-      set = v.sets[h];
+    const { id, slot, put } = b.dataset;
     if (id) inspect(id as Id);
     if (slot != null) {
+      const inspectWorn = compare === +slot;
       compare = +slot;
-      const item = set[compare];
+      const item = loadout()[compare];
       if (
         item &&
-        (!fits(current, compare) ||
-          !v.found.includes(current) ||
-          set.includes(current))
+        (inspectWorn ||
+          !fits(current, compare) ||
+          !found(current) ||
+          loadout().includes(current))
       )
         current = item;
-      render();
+      if (!item && compare !== 2 && loadout().includes(current)) {
+        const candidate = items.find(
+          (i) =>
+            fits(i.id, compare) && found(i.id) && !loadout().includes(i.id),
+        );
+        if (candidate) {
+          current = candidate.id;
+          type.value = rarity.value = "-1";
+          renderList();
+          grid
+            .querySelector("[aria-pressed=true]")
+            ?.scrollIntoView({ block: "nearest" });
+        } else {
+          renderSlots();
+          detail.innerHTML = "<p>Select an unequipped relic to inspect it.</p>";
+        }
+      } else if (!item && !fits(current, compare)) {
+        type.value = compare === 2 ? "2" : "0";
+        rarity.value = "-1";
+        renderList(true);
+      } else inspect(current);
     }
     if (put != null) {
-      const j = +put < 0 ? set.indexOf(current) : +put;
-      if (equip(v, h, j, +put < 0 ? null : current)) {
+      const j = +put < 0 ? loadout().indexOf(current) : +put;
+      if (equip(vault(), h(), j, +put < 0 ? null : current)) {
         compare = j;
         if (!S.dev) persist();
-        render();
+        inspect(current);
       }
     }
-    if (!b.isConnected) {
-      const target = id
-        ? grid.querySelector<HTMLButtonElement>("[aria-pressed=true]")
-        : d.querySelector<HTMLButtonElement>(".slots [aria-pressed=true]");
-      target?.focus({ preventScroll: true });
-    }
+    if (!b.isConnected)
+      d.querySelector<HTMLButtonElement>(`[data-slot="${compare}"]`)?.focus({
+        preventScroll: true,
+      });
   };
   return open;
 }
@@ -236,9 +292,13 @@ export function reveal(now: number) {
   el.innerHTML = `<div ${skin(id)}>${glyph(id)}<div><small>${coins ? "DUPLICATE +" + coins + " CC" : "DISCOVERED · " + tiers[byId[id].tier]}</small><br>${byId[id].name}</div></div>`;
   pickup();
   until = now + 2700;
+  const quiet =
+    S.low ||
+    document.body.classList.contains("dim") ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
   el.animate(
     [
-      { opacity: 0, transform: "translateY(12px)" },
+      { opacity: 0, transform: quiet ? "none" : "translateY(12px)" },
       { opacity: 1, offset: 0.12 },
       { opacity: 1, offset: 0.84 },
       { opacity: 0 },

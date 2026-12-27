@@ -1,3 +1,4 @@
+import { glyph } from "../src/equipment/art";
 import { it, expect, vi, beforeEach, afterEach } from "vitest";
 import { S } from "../src/game/state";
 import { saveKey } from "../src/game/config";
@@ -72,7 +73,7 @@ it("validates all 30 items, three slots and independent hero saves", () => {
   expect(
     [0, 1, 2].map((n) => items.filter((i) => i.type === n).length),
   ).toEqual([18, 6, 6]);
-  expect(new Set(items.map((i) => i.path)).size).toBe(30);
+  expect(new Set(items.map((i) => glyph(i.id))).size).toBe(30);
   load("mirror", "seed", "engine");
   const v = vault();
   expect(equip(v, "kage", 0, "engine")).toBe(false);
