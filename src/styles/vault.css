@@ -1,212 +1,443 @@
 #vault {
-  width: min(1080px, 96vw);
+  width: min(1220px, 96vw);
   height: min(740px, 94dvh);
-  max-height: calc(
-    100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px
-  );
-  max-width: calc(
-    100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 12px
-  );
-  background: #100f21;
-  border: 1px solid #625c89;
-  border-radius: 16px;
-  color: #fff;
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+  max-width: calc(100vw - var(--left) - var(--right));
   padding: 0;
   overflow: hidden;
-  font: 15px Arial;
+  font: 14px/1.45 system-ui;
 }
 #vault[open] {
   display: flex;
   flex-direction: column;
 }
-#vault::backdrop {
-  background: #05051adb;
-}
 #vault header {
   display: flex;
-  gap: 14px;
   align-items: center;
-  padding: 14px 20px;
-  background: linear-gradient(105deg, #28234b, #141428);
-  border-bottom: 1px solid #39335b;
+  gap: 14px;
+  padding: 10px 20px;
 }
 #vault h2 {
-  margin: 4px 0;
-  font: 900 23px Arial;
+  margin: 0;
+  font: 700 22px/1.2 system-ui;
+  letter-spacing: -0.03em;
 }
 #vault header b {
   margin-left: auto;
-  color: #93fff5;
-  font: 700 16px Consolas;
-}
-#vault small,
-#gearReveal small {
-  font: bold 12px Consolas;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
-  color: #b9a2ff;
+  color: var(--silver);
+  font: 600 14px Consolas;
 }
 #vault section {
-  min-height: 0;
   display: grid;
-  grid-template-columns: 1.9fr 1fr;
+  grid-template-columns: 215px minmax(0, 1fr) 315px;
   flex: 1;
-}
-#vault .rack {
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
+}
+#vault aside,
+#vault .rack,
+#vault article {
   min-width: 0;
+  min-height: 0;
+  padding: 18px;
 }
-#vault nav,
-#vault .slots {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
+#vault aside,
+#vault article {
+  overflow: auto;
+  background: var(--charcoal);
 }
-#vault :is(button, select) {
+#vault aside {
+  border-right: 1px solid var(--gunmetal);
+}
+#vault article {
+  border-left: 1px solid var(--gunmetal);
+}
+#vault select,
+#vault button {
+  font: 600 13px/1.3 system-ui;
   min-width: 0;
   min-height: 42px;
-  border-radius: 8px;
-  color: #f2efff;
-  background: #211e3c;
-  border: 1px solid #47446a;
-  font: 700 14px Arial;
-  padding: 7px;
+  border-radius: 5px;
+  border: var(--rim);
+  background: var(--key);
+  color: var(--platinum);
+  padding: 6px 10px;
+}
+#vault select {
+  width: 100%;
   cursor: pointer;
+}
+#vault header button {
+  width: 44px;
+}
+#vault :is(button, select):hover {
+  transform: none;
+  border-color: var(--platinum);
+}
+#vault label,
+#vault small {
+  display: block;
+  color: var(--silver);
+  font: 600 12px/1.5 system-ui;
+  letter-spacing: 0.035em;
+}
+#vault label {
+  margin-bottom: 6px;
+}
+#vault .slots {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
 }
 #vault .slots button {
   display: flex;
   align-items: center;
-  gap: 6px;
   text-align: left;
-  font: 12px Consolas;
+  gap: 9px;
+  padding: 9px;
+  min-height: 72px;
+  border-left: 3px solid var(--ink);
+  background: var(--obsidian);
 }
-#vault .slots svg {
-  width: 26px;
-  flex-shrink: 0;
-  color: #d9c1ff;
+#vault .slots button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: #252d38;
+}
+#vault .slots button:last-child {
+  margin-top: 12px;
+  border-top: 2px solid var(--ink);
+}
+#vault .slots svg,
+#vault em {
+  width: 44px;
+  flex: none;
+}
+#vault em {
+  text-align: center;
+  color: var(--silver);
+  font: 300 28px system-ui;
+}
+#vault article footer {
+  display: none;
+}
+#vault aside footer,
+#vault article footer {
+  margin-top: 24px;
+  border-top: 1px solid var(--gunmetal);
+  font-size: 12px;
+  color: var(--silver);
+  line-height: 1.75;
+}
+#vault footer p {
+  color: var(--platinum);
+}
+#vault .rack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--obsidian);
+}
+#vault nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
 }
 #vault .inventory {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(99px, 1fr));
-  align-content: start;
-  gap: 9px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: minmax(94px, 1fr);
+  gap: 7px;
   overflow: auto;
-  padding: 3px;
-  touch-action: pan-y;
-}
-#vault .sigil,
-#gearReveal .sigil {
-  border: 1px solid var(--ink);
-  background: radial-gradient(
-    ellipse at 50% 30%,
-    color-mix(in srgb, var(--ink) 18%, #151326),
-    #10101e 80%
-  );
-  color: var(--ink);
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border-radius: 10px;
+  overscroll-behavior: contain;
+  flex: 1;
 }
 #vault button.sigil {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  font: 700 12px Arial;
-  min-height: 104px;
+  gap: 4px;
+  padding: 5px 2px;
+  background: #171c25;
+  border: 1px solid #343e4c;
+  border-bottom: 2px solid var(--ink);
+  border-radius: 4px;
+  font: 550 11px/1.15 system-ui;
+  transition:
+    background-color var(--snap),
+    border-color var(--snap);
 }
-.sigil svg {
-  width: 40px;
-  filter: drop-shadow(0 0 7px currentColor);
+#vault .sigil svg {
+  width: min(82%, 68px);
+  min-height: 0;
+  flex: 1;
 }
-#vault .sigil b {
-  position: absolute;
-  top: 3px;
-  right: 5px;
-  color: #62ffcf;
-}
-#vault .sigil.corrupt:before,
-#gearReveal .corrupt:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    135deg,
-    #d5215b99,
-    transparent 28% 79%,
-    #ea186988
-  );
-  box-shadow: inset 0 -3px #fb3973;
-  pointer-events: none;
-}
-#vault .sigil.silver,
-#gearReveal .silver {
-  border: 2px solid transparent;
-  background:
-    linear-gradient(145deg, #464950, #15171b 64%, #2c3036) padding-box,
-    var(--metal) 0 center/200% auto border-box;
-  animation: polish 4s infinite linear;
-  box-shadow: 0 0 8px #fff3;
-}
-.sigil.silver:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 20% 33%, white 1px, transparent 2px),
-    radial-gradient(circle at 72% 66%, #eee 1px, transparent 2px),
-    linear-gradient(118deg, transparent 36%, #ffffff40, transparent 64%);
-  animation: shine 4s infinite;
-}
-#vault button:is(:hover, [aria-pressed="true"]) {
-  outline: 2px solid #7afbeb;
-  outline-offset: 0;
-}
-#vault article {
-  overflow: auto;
-  touch-action: pan-y;
-  background: linear-gradient(#1e1937, #151326);
-  padding: 22px;
-  border-left: 1px solid #353054;
-  line-height: 1.45;
-}
-#vault article .sigil {
-  width: 112px;
-  height: 112px;
+#vault .sigil span {
   display: grid;
   place-items: center;
-  margin: 6px auto 24px;
+  min-height: 2.3em;
+  padding: 0 2px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
-#vault article svg {
-  width: 65%;
-  animation: levitate 3s ease-in-out infinite alternate;
+#vault button.sigil.tier3 {
+  border-bottom: 3px double var(--ink);
 }
-@keyframes levitate {
-  to {
-    transform: translateY(-4px) rotate(4deg);
+#vault button.sigil.tier3:before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 9px;
+  height: 9px;
+  border-top: 2px solid var(--ink);
+  border-left: 2px solid var(--ink);
+}
+#vault button[data-known="false"] {
+  background: #10141b;
+  color: #9daaba;
+}
+#vault [data-known="false"] svg {
+  max-width: 38px;
+  opacity: 0.74;
+}
+#vault button.sigil:hover {
+  background: #242c38;
+  border-color: var(--ink);
+}
+#vault button.sigil[aria-pressed="true"] {
+  background: #303845;
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+#vault .sigil b,
+#vault .sigil i {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  color: #98f2ce;
+  font: bold 13px system-ui;
+}
+#vault .sigil i {
+  right: auto;
+  left: 4px;
+  background: #732638;
+  color: #ffdbc8;
+  line-height: 16px;
+  width: 14px;
+  border-radius: 2px;
+}
+#vault .exhibit {
+  text-align: center;
+}
+#vault .exhibit .sigil {
+  width: min(72%, 18vh);
+  margin: 0 auto 13px;
+}
+#vault .exhibit svg {
+  width: 100%;
+  display: block;
+}
+#vault .exhibit h2 {
+  margin: 4px 0;
+}
+#vault article p {
+  margin: 12px 0;
+  line-height: 1.55;
+}
+#vault .risk {
+  color: #ffa799;
+}
+#vault .commands {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#vault .commands button {
+  flex: 1 1 105px;
+  background: var(--shine);
+  color: var(--obsidian);
+  font-weight: 700;
+  min-height: 44px;
+}
+#vault .commands [data-put="-1"] {
+  background: var(--key);
+  color: var(--platinum);
+}
+#vault .comparison,
+#vault .source {
+  margin-top: 18px;
+  padding-top: 13px;
+  border-top: 1px solid var(--gunmetal);
+  font-size: 13px;
+  color: var(--silver);
+}
+#vault .comparison h3 {
+  margin: 5px 0;
+  color: var(--platinum);
+  font-size: 15px;
+}
+#vault .comparison p,
+#vault .source p {
+  margin: 4px 0;
+}
+@media (max-width: 1210px) {
+  #vault section {
+    grid-template-columns: 190px minmax(0, 1fr) 270px;
+  }
+  #vault aside,
+  #vault article,
+  #vault .rack {
+    padding: 12px;
+  }
+  #vault .inventory {
+    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    grid-auto-rows: 100px;
+    align-content: start;
   }
 }
-#vault article button {
-  display: block;
-  width: 100%;
-  margin: 7px 0;
-  background: #85f8ea;
-  color: #16152e;
+@media (max-width: 990px), (max-height: 570px) {
+  #vault section {
+    grid-template-columns: minmax(0, 1fr) min(37%, 310px);
+    grid-template-rows: auto 1fr;
+  }
+  #vault article {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  #vault aside {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px;
+    border: 0;
+  }
+  #vault article footer {
+    display: block;
+  }
+  #vault aside label,
+  #vault aside footer {
+    display: none;
+  }
+  #vault aside select {
+    width: 27%;
+    padding: 4px;
+  }
+  #vault .slots {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0;
+    gap: 5px;
+  }
+  #vault .slots button,
+  #vault .slots button:last-child {
+    margin: 0;
+    display: grid;
+    gap: 0;
+    justify-items: center;
+    min-height: 54px;
+    padding: 3px;
+    border: 1px solid #495360;
+    border-bottom: 2px solid var(--ink);
+    font-size: 0;
+  }
+  #vault .slots svg,
+  #vault em {
+    width: 34px;
+    height: 34px;
+    line-height: 34px;
+  }
+  #vault .slots small {
+    font-size: 10px;
+  }
+  #vault nav select {
+    padding: 3px;
+    font-size: 12px;
+  }
+  #vault .rack {
+    gap: 8px;
+    padding: 8px;
+  }
+  #vault .exhibit {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+  }
+  #vault .exhibit .sigil {
+    width: 66px;
+    flex: none;
+    margin: 0;
+  }
+  #vault .exhibit h2 {
+    font-size: 18px;
+  }
 }
-#vault .hint,
-#vault footer {
-  font: 14px/1.45 Consolas;
-  color: #c1b6df;
-  border-top: 1px solid #403a5c;
-  padding-top: 12px;
-  margin: 15px 0;
+@media (max-width: 680px) and (orientation: portrait) {
+  #vault {
+    width: 100%;
+    height: 100%;
+  }
+  #vault section {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr) 39%;
+  }
+  #vault article {
+    grid-column: 1;
+    grid-row: 3;
+    border: 0;
+    border-top: 1px solid #536071;
+    padding: 12px 15px;
+  }
+  #vault article p {
+    margin: 7px 0;
+  }
+  #vault .inventory {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: 86px;
+    gap: 5px;
+  }
+  #vault .sigil span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 680px), (max-height: 550px) {
+  #vault header {
+    padding: 4px 9px;
+    gap: 7px;
+  }
+  #vault header h2 {
+    font-size: 17px;
+  }
+  #vault header b {
+    font-size: 12px;
+  }
+  #vault .commands button {
+    padding: 5px;
+    font-size: 12px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  #vault {
+    height: 100%;
+    width: 100%;
+  }
+  #vault .exhibit {
+    display: block;
+    text-align: center;
+  }
+  #vault .exhibit .sigil {
+    width: 56px;
+    margin: auto;
+  }
+  #vault .inventory {
+    grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+    grid-auto-rows: 83px;
+  }
+  #vault .sigil span {
+    font-size: 10px;
+  }
 }
 #gearStrip {
   position: absolute;
@@ -226,7 +457,7 @@
   border-radius: 6px;
 }
 #gearStrip svg {
-  width: 20px;
+  width: 26px;
 }
 #gearReveal {
   position: fixed;
@@ -242,83 +473,18 @@
   align-items: center;
   padding: 12px 20px;
   font: bold 18px Arial;
-  background-color: #100e21;
+  background-color: var(--charcoal);
 }
-@media (max-width: 720px) {
-  #vault header {
-    padding: 7px 10px;
-    gap: 7px;
-  }
-  #vault h2 {
-    font-size: 17px;
-  }
-  #vault section {
-    grid-template-columns: 1fr;
-    grid-template-rows: 55% 45%;
-  }
-  #vault .rack {
-    padding: 7px;
-    gap: 6px;
-  }
-  #vault .inventory {
-    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
-    gap: 6px;
-  }
-  #vault button.sigil {
-    min-height: 84px;
-    font-size: 11px;
-  }
-  #vault button.sigil svg {
-    width: 30px;
-  }
-  #vault .slots button,
-  #vault select {
-    font-size: 11px;
-    padding: 3px;
-  }
-  #vault .slots svg {
-    display: none;
-  }
-  #vault article {
-    padding: 13px;
-    border-top: 1px solid #595085;
-  }
-  #vault article .sigil {
-    float: right;
-    width: 60px;
-    height: 60px;
-    margin: 0 0 4px 7px;
-  }
-  #vault article p {
-    margin: 7px 0;
-    font-size: 14px;
-  }
+
+#gearReveal .sigil {
+  border: var(--rim);
+  border-left: 3px solid var(--ink);
+  border-radius: var(--radius);
 }
-@media (max-height: 500px) {
-  #vault section {
-    grid-template-columns: 1.35fr 1fr;
-    grid-template-rows: 100%;
-  }
-  #vault header {
-    padding: 3px 12px;
-  }
-  #vault header small {
-    display: none;
-  }
-  #vault .rack {
-    padding: 6px;
-    gap: 5px;
-  }
-  #vault article .sigil {
-    width: 52px;
-    height: 52px;
-    float: right;
-    margin: 0;
-  }
+#gearReveal svg {
+  width: 52px;
 }
-@media (prefers-reduced-motion: reduce) {
-  #vault *,
-  #vault *:after {
-    animation: none !important;
-  }
+#gearStrip span {
+  background: var(--obsidian);
+  border-bottom: 2px solid currentColor;
 }

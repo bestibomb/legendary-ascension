@@ -1,6 +1,10 @@
-# LEGENDARY ASCENSION V5.0.1
+# LEGENDARY ASCENSION V5.1
 
 Survive a 20-minute run, defeat eight bosses and take your build into Endless mode. Pick from 19 abilities, upgrade each through ten levels and unlock their legendary forms. The shop lets you try an ability before spending coins.
+
+## V5.1 · Forged Edition
+
+Browse the [candidate equipment interface](docs/v5.1-candidate/README.md) and [design conventions](UI_DESIGN_SYSTEM.md). Owner review is pending. The existing Dark Chrome baseline remains in force.
 
 ## Dark Chrome interface
 
